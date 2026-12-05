@@ -2,6 +2,10 @@
 
 BSPWM tiling window manager configuration with **Quickshell** (Qt-based status bar and popup shell).
 
+> **Inspired by:** [justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup)
+
+This configuration is adapted from the excellent [justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup) repository. I want to express my gratitude to the original author for their outstanding work that serves as the foundation for this configuration.
+
 ## 🎯 Features
 
 ### Quickshell Bar
@@ -158,9 +162,16 @@ bspc wm -r
 - **Backup location**: `/tmp/opencode/`
 - **Qt version**: 6.x (Quickshell built against Qt 6.12)
 
+## 🙏 Acknowledgments
+
+This configuration is heavily inspired by and adapted from:
+
+- **[justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup)** - The original BSPWM setup that serves as the foundation for this configuration.
+
+Thank you to the original author for creating such a well-designed and functional BSPWM configuration that I could build upon.
+
 ## 📄 License
 
 GPL-3.0-or-later
 
 This project is licensed under the GNU General Public License v3.0 or later.
-See [LICENSE](LICENSE) for details.
