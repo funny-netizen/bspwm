@@ -64,6 +64,7 @@ PanelWindow {
             Launcher {}
             Tags {}
             LayoutButton { id: layoutBtn }
+            ColorButton {}
         }
 
         // Clock + Weather, screen-centered (replaces the window title)

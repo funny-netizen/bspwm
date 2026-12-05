@@ -28,6 +28,10 @@ super + slash
 super + shift + t
 	qs -p ~/.config/bspwm/quickshell ipc call wallpapers toggle
 
+# Color picker (manual HSL tweaks + save palette)
+super + shift + c
+	qs -p ~/.config/bspwm/quickshell ipc call colorpicker toggle
+
 # Command Menu (bar popup of shell actions)
 super + shift + m
 	qs -p ~/.config/bspwm/quickshell ipc call commands toggle
@@ -233,7 +237,7 @@ XF86MonBrightnessDown
 
 # Take a Screenshot (Region Select)
 Print
-	flameshot gui --path ~/Pictures/Screenshots/
+	flameshot gui
 
 # Take a Fullscreen Screenshot
 super + p

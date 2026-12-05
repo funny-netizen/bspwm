@@ -9,6 +9,9 @@
 #   bar <args>    any other qs subcommand, e.g. `bar ipc show`
 
 P="$(dirname "$(dirname "$(readlink -f "$0")")")/quickshell"
+# Prefer the ~/.config symlink as the instance identity when it exists, so
+# sxhkd ipc calls and `bar` subcommands share the exact same -p string.
+[ -d "$HOME/.config/bspwm/quickshell" ] && P="$HOME/.config/bspwm/quickshell"
 
 # Some WMs re-place dock windows at map time instead of honoring the
 # position the bar asked for — openbox clamps docks inside its rc.xml
@@ -90,7 +93,15 @@ EOF
 cd "$HOME" || cd /
 
 case "${1:-restart}" in
-    restart) qs -p "$P" kill 2>/dev/null; sleep 0.5; (place >/dev/null 2>&1 &); exec qs -p "$P" -d -n ;;
+    restart)
+        # instances may exist under two path strings (symlink vs realpath);
+        # kill both so repeated restarts never pile up qs processes
+        qs -p "$P" kill 2>/dev/null
+        qs -p "$(readlink -f "$P" 2>/dev/null || echo "$P")" kill 2>/dev/null
+        sleep 0.5
+        (place >/dev/null 2>&1 &)
+        exec qs -p "$P" -d -n
+        ;;
     place)   place "$2" ;;
     log)     exec qs -p "$P" log ;;
     *)       exec qs -p "$P" "$@" ;;

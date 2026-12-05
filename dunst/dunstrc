@@ -13,7 +13,7 @@
     padding = 15
     horizontal_padding = 15
     frame_width = 3
-    frame_color = "#a269d3"  # THEME: dunst_frame_global
+    frame_color = "#58a6ff"  # THEME: dunst_frame_global
     separator_color = auto
     sort = yes
     idle_threshold = 120
@@ -78,22 +78,22 @@
     per_monitor_dpi = false
 
 [urgency_low]
-    background = "#131320"  # THEME: dunst_bg_low
-    foreground = "#616076"  # THEME: dunst_fg_low
-    frame_color = "#a269d3"  # THEME: dunst_frame_low
+    background = "#0d1117"  # THEME: dunst_bg_low
+    foreground = "#484f58"  # THEME: dunst_fg_low
+    frame_color = "#58a6ff"  # THEME: dunst_frame_low
     timeout = 10
-    highlight = "#d6a3d0"  # THEME: dunst_highlight_low
+    highlight = "#8b949e"  # THEME: dunst_highlight_low
 
 [urgency_normal]
-    background = "#131320"  # THEME: dunst_bg_normal
-    foreground = "#d2cbbc"  # THEME: dunst_fg_normal
-    frame_color = "#a269d3"  # THEME: dunst_frame_normal
+    background = "#0d1117"  # THEME: dunst_bg_normal
+    foreground = "#c9d1d9"  # THEME: dunst_fg_normal
+    frame_color = "#58a6ff"  # THEME: dunst_frame_normal
     timeout = 10
-    highlight = "#a269d3"  # THEME: dunst_highlight_normal
+    highlight = "#58a6ff"  # THEME: dunst_highlight_normal
 
 [urgency_critical]
-    background = "#131320"  # THEME: dunst_bg_critical
-    foreground = "#d2cbbc"  # THEME: dunst_fg_critical
-    frame_color = "#cb8a86"  # THEME: dunst_frame_critical
+    background = "#0d1117"  # THEME: dunst_bg_critical
+    foreground = "#c9d1d9"  # THEME: dunst_fg_critical
+    frame_color = "#f85149"  # THEME: dunst_frame_critical
     timeout = 30
-    highlight = "#cb8a86"  # THEME: dunst_highlight_critical
+    highlight = "#f85149"  # THEME: dunst_highlight_critical
