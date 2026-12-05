@@ -1,0 +1,125 @@
+#! /bin/sh
+
+# ─── HiDPI / 4K displays ──────────────────────────────────────────────
+# There's no single scaling knob — bspwm doesn't scale, so each toolkit
+# has to be told separately. If type is tiny on a 4K screen, uncomment
+# this whole block and restart bspwm (Super + Shift + R).
+#
+# The values below give ~200% (good for a 4K laptop or 27"). For ~150%,
+# use Xft.dpi 144, drop GDK_SCALE, and set Xcursor.size/XCURSOR_SIZE to 36.
+# Exports live up here so every app launched from this file — and from
+# sxhkd — inherits them.
+#
+# printf 'Xft.dpi: 192\nXcursor.size: 48\n' | xrdb -merge   # X apps, fonts + cursor
+# export GDK_SCALE=2          # GTK app widgets (thunar, geany)
+# export GDK_DPI_SCALE=0.5    # cancel GTK's double font scaling on top of GDK_SCALE
+# export QT_AUTO_SCREEN_SCALE_FACTOR=1   # Qt apps (pavucontrol, qimgv) follow Xft.dpi
+# export XCURSOR_SIZE=48
+# ──────────────────────────────────────────────────────────────────────
+
+# Session-local kitty config — wallpaper-theme writes its palette there;
+# ~/.config/kitty stays untouched for other WMs on this machine.
+export KITTY_CONFIG_DIRECTORY="$HOME/.config/bspwm/kitty"
+
+# Distribute the 12 desktops evenly across connected monitors (bspwm's
+# monitor order; extras go to the first monitors — 2 monitors: 1-6 / 7-12).
+# One monitor gets all 12, matching the classic single-screen setup.
+# Names stay globally unique: the bar's pills, super+N binds, and the
+# layout engine all address desktops by name/index. After plugging or
+# unplugging a monitor, restart bspwm (Super + Shift + R) to rebalance.
+#
+# Prefer a fixed arrangement? Replace this block with explicit lines:
+#   bspc monitor HDMI-1 -d 1 2 3 4 5 6
+#   bspc monitor DP-1   -d 7 8 9 10 11 12
+# (monitor names from `bspc query -M --names`)
+monitors=$(bspc query -M --names)
+mcount=$(printf '%s\n' "$monitors" | wc -l)
+base=$((9 / mcount)); extra=$((9 % mcount)); first=1
+for m in $monitors; do
+    n=$base
+    [ "$extra" -gt 0 ] && { n=$((n + 1)); extra=$((extra - 1)); }
+    bspc monitor "$m" -d $(seq "$first" $((first + n - 1)))
+    first=$((first + n))
+done
+
+#bspc config top_padding 65
+#bspc config bottom_padding 0
+#bspc config left_padding 0
+#bspc config right_padding 0
+
+bspc config border_width			5
+bspc config window_gap				17
+
+bspc config split_ratio				0.5
+bspc config single_monocle			false
+bspc config focus_follows_pointer	true
+bspc config borderless_monocle		true
+bspc config gapless_monocle			true
+
+# Colors are sourced from colors.sh — owned by the theme switcher.
+. "$HOME/.config/bspwm/colors.sh"
+
+#bspc rule -a \* rectangle=1600x900+0+0 center=true
+bspc rule -a Viewnior state=floating layer=normal
+bspc rule -a feh state=floating layer=normal
+bspc rule -a Xarchiver state=floating layer=normal
+bspc rule -a scratchpad state=floating layer=normal
+bspc rule -a GParted state=floating layer=normal rectangle=900x600+0+0 center=true
+bspc rule -a mpv state=floating layer=normal rectangle=1920x1080+0+0 center=true
+bspc rule -a Pavucontrol state=floating
+bspc rule -a Nwg-look state=floating layer=normal center=true
+bspc rule -a "Kvantum Manager" state=floating layer=normal center=true
+bspc rule -a qt6ct state=floating layer=normal center=true
+bspc rule -a qt5ct state=floating layer=normal center=true
+bspc rule -a Lxtask state=floating layer=normal center=true
+bspc rule -a obs desktop='^9' follow=on
+bspc rule -a "md.obsidian.Obsidian" desktop='^8' follow=on
+bspc rule -a "ai.elementlabs.bionic "desktop='^8' follow=on
+bspc rule -a heroic desktop='^7' follow=on
+bspc rule -a net.lutris.Lutris desktop='^7' follow=on
+bspc rule -a steam desktop='^7' follow=on
+#bspc rule -a discord desktop='^6'
+bspc rule -a discord desktop='^5'
+bspc rule -a Geany desktop='^4' follow=on
+bspc rule -a Thunar desktop='^3' follow=on
+bspc rule -a librewolf desktop='^2' follow=on
+bspc rule -a Helium desktop='^2' follow=on
+bspc rule -a kitty desktop='^1' follow=on
+
+xsetroot -cursor_name left_ptr &
+
+# Restart-safe launches: kill prior instance, wait for it to actually die,
+# then relaunch. Picom in particular races on the X compositor selection
+# if the old process is still releasing it.
+respawn() {
+    proc="$1"; shift
+    pkill -x "$proc"
+    while pgrep -x "$proc" >/dev/null; do sleep 0.05; done
+    "$proc" "$@" &
+}
+
+# Polkit GUI agent: this system has mate-polkit, not polkit-gnome.
+# Guard keeps a single agent across `bspc wm -r` restarts.
+pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
+    /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+#respawn lxpolkit
+respawn dunst -config ~/.config/bspwm/dunst/dunstrc
+respawn picom --config ~/.config/bspwm/picom/picom.conf -b
+~/.fehbg &
+
+## Bar: quickshell (polybar retired but kept below as fallback).
+## -n exits if an instance is already running, so `bspc wm -r` is safe.
+qs -p "$HOME/.config/bspwm/quickshell" -d -n >/dev/null 2>&1
+
+# Layout engine daemon — reflows desktops with a custom layout when their
+# window set changes. Exits immediately when no custom layout is active
+# (zero standing processes), and flock-guarded, so `bspc wm -r` is safe;
+# this launch only matters when restarting with custom layouts in use.
+"$HOME/.config/bspwm/scripts/layout" daemon &
+
+# (re)load sxhkd for keybinds
+if hash sxhkd >/dev/null 2>&1; then
+	pkill sxhkd
+	sleep 0.5
+	sxhkd -c "$HOME/.config/bspwm/sxhkd/sxhkdrc" &
+fi

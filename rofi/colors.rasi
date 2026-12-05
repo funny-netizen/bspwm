@@ -1,0 +1,16 @@
+/* Generated from wallpaper: neon-light-ring-huawei-mediapad-stock-3200x2560-716.jpg */
+
+* {
+    bg:          #131320;
+    fg:          #d2cbbc;
+    accent:      #a269d3;
+    accent-2:    #d6a3d0;
+    border:      #a269d3;
+    urgent:      #cb8a86;
+    selected-fg: #d2cbbc;
+    entry-fg:    #d6a3d0;
+    prompt-fg:   #a269d3;
+    header:      #d6a3d0;
+
+    background-color: @bg;
+}
