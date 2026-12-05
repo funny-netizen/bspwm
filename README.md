@@ -47,11 +47,29 @@ BSPWM tiling window manager configuration with **Quickshell** (Qt-based status b
 ├── tabbed/             # BSPWM tabs (source)
 ├── fonts/              # Font files
 ├── wallpaper/          # Wallpaper images
+│   └── [images here]   # Wallpaper files (auto-scanned by WallpaperPicker)
 ├── bar-height          # Bar height (px)
 ├── bar-scale           # Bar scale multiplier
 ├── popup-scale         # Popup scale multiplier (default: 1.5)
 ├── weather-location    # Weather API key
 └── weather-units       # Weather units (C/F)
+```
+
+### Wallpaper Location
+
+Wallpapers are stored in the `wallpaper/` directory. The **WallpaperPicker** popup automatically scans this folder and displays all supported image files (`.jpg`, `.jpeg`, `.png`, `.webp`).
+
+To add new wallpapers:
+```bash
+# Copy images to wallpaper folder
+cp /path/to/wallpaper.jpg ~/.config/bspwm/wallpaper/
+
+# Or use the WallpaperPicker popup to browse and set
+```
+
+To change the wallpaper folder location, edit `quickshell/WallpaperPicker.qml`:
+```qml
+property string wallpaperDir: root.configDir + "/wallpaper"
 ```
 
 ## 🔧 Configuration
