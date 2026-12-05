@@ -177,8 +177,6 @@ super + shift + {1-9,0}
 super + shift + {minus,equal}
 	bspc node --to-desktop ^{11,12}
 
-super + {bracketleft,bracketright}
-	bspc desktop -f {prev,next}.occupied.local
 
 super + Tab
 	bspc desktop -f next.occupied.local
@@ -186,8 +184,12 @@ super + Tab
 super + shift + Tab
 	bspc desktop -f prev.occupied.local
 
-super + shift + {bracketleft,bracketright}
-	bspc node -d {prev,next}.occupied.local --follow
+# Move focused window to left/right workspace (sequential navigation)
+super + alt + left
+	bspc node -d prev.local --follow
+
+super + alt + right
+	bspc node -d next.local --follow
 
 # === WINDOW RESIZE ===
 
