@@ -154,7 +154,7 @@ bspc wm -r
 
 ## 📝 Notes
 
-- **No git repository** - All changes are local/uncommitted
+- **Git repository**: Yes - All changes are tracked
 - **Backup location**: `/tmp/opencode/`
 - **Qt version**: 6.x (Quickshell built against Qt 6.12)
 

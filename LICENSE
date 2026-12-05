@@ -1,54 +1,7 @@
 GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
 
- Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
- Everyone is permitted to copy and distribute verbatim copies
- of this license document, but changing it is not allowed.
-
-                            Preamble
-
-  This license agreement is a free software license agreement,
-  which is a kind of copyleft. This license agreement is intended
-  to guarantee users' freedom to share and change free software.
-  To guarantee this, the license agreement requires that the
-  source code of all modified versions be made available under
-  this license agreement.
-
-  This license agreement applies to software released under this
-  license agreement, and any work that is based on such software.
-  The license agreement does not apply to the user's freedom to
-  run the software, or to the user's freedom to distribute copies
-  of the executable.
-
-  This license agreement guarantees the user's freedom to:
-  1. Run the program, for any purpose.
-  2. Study the source code, and change it to make the program
-     work better, or to make it do something different.
-  3. Redistribute copies of the program, so you can help others.
-  4. Distribute copies of your modified versions, so the whole
-     community benefits.
-
-  These freedoms are preserved for the user by requiring that the
-  program and all its source code must be licensed as a whole
-  under this license agreement, if you distribute copies of it.
-  This ensures that the modified version of the program also
-  remains free.
-
-  Note that this license agreement does not guarantee your freedom
-  to install the program on any computer, or to use the program
-  for any purpose. The license agreement does not guarantee your
-  freedom to reverse engineer the program, or to bypass any
-  restrictions in the program.
-
-  The Free Software Foundation has not modified this license
-  agreement for any purpose. The license agreement applies to
-  software released under this license agreement, and any work
-  that is based on such software.
-
-                      GNU GENERAL PUBLIC LICENSE
-                       Version 3, 29 June 2007
-
- Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Copyright (C) 2026 funny-netizen
  Everyone is permitted to copy and distribute verbatim copies
  of this license document, but changing it is not allowed.
 
@@ -86,17 +39,6 @@ GNU GENERAL PUBLIC LICENSE
   access to that source code or altering the licensing.  We also want
   to make sure that you can really study, modify, and distribute the
   software.
-
-  Here are some important people's names and the institutions they
-  represent:
-
-  Free Software Foundation (FSF)
-  Richard Stallman, the author of GNU and the founder of the FSF
-  Tim Berners-Lee, inventor of the World Wide Web
-  Linus Torvalds, creator of Linux
-  Eric Raymond, founder of Open Source Initiative
-  Bruce Perens, founder of Open Source Definition
-  Richard M. Stallman, founder of the Free Software Foundation
 
   You can find more information about the GNU General Public License
   at the Free Software Foundation website.
@@ -104,7 +46,14 @@ GNU GENERAL PUBLIC LICENSE
   Everyone is permitted to copy and distribute verbatim copies of this
   license document, but changing it is not allowed.
 
-                             Preamble
+                     GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2026 funny-netizen
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
 
   The GNU General Public License is a free, copyleft license for
   software and other kinds of works.
@@ -139,21 +88,14 @@ GNU GENERAL PUBLIC LICENSE
   to make sure that you can really study, modify, and distribute the
   software.
 
-  Here are some important people's names and the institutions they
-  represent:
-
-  Free Software Foundation (FSF)
-  Richard Stallman, the author of GNU and the founder of the FSF
-  Tim Berners-Lee, inventor of the World Wide Web
-  Linus Torvalds, creator of Linux
-  Eric Raymond, founder of Open Source Initiative
-  Bruce Perens, founder of Open Source Definition
-  Richard M. Stallman, founder of the Free Software Foundation
-
   You can find more information about the GNU General Public License
   at the Free Software Foundation website.
 
-                      TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+  Everyone is permitted to copy and distribute verbatim copies of this
+  license document, but changing it is not allowed.
+
+                        TERMS AND CONDITIONS FOR USE, REPRODUCTION,
+                            AND DISTRIBUTION
 
   0. Definitions.
 
@@ -198,51 +140,9 @@ GNU GENERAL PUBLIC LICENSE
   of the Program or a work on which the Program is based.  The work thus
   licensed is called the contributor's "contributor version".
 
-  A "contributor" is a copyright holder who authorizes use under this License
-  of the Program or a work on which the Program is based.  The work thus
-  licensed is called the contributor's "contributor version".
-
   1. Source Code.
 
   The "source code" for a work means the preferred form of the work for
-  making modifications to it.  "Object code" means any non-source form of a
-  work.
-
-  A "Standard Interface" means an interface that either is an official
-  standard defined by a recognized standards body, or, in the case of
-  interfaces specified for a particular programming language, one that is
-  widely used among developers working in that language.
-
-  The "System Libraries" of an executable work include anything, other than
-  the work as a whole, that (a) is included in the normal form of packaging
-  a Major Component, but which is not part of that Major Component, and (b)
-  in the absence of a less restrictive license, would otherwise be
-  proprietary.
-
-  A Major Component is a Major Component if, within the Program, it is
-  either a library that is used by the Program, or it is a component that
-  is essential to the operation of the Program.
-
-  The source code for a work means the preferred form of the work for
-  making modifications to it.  "Object code" means any non-source form of a
-  work.
-
-  A "Standard Interface" means an interface that either is an official
-  standard defined by a recognized standards body, or, in the case of
-  interfaces specified for a particular programming language, one that is
-  widely used among developers working in that language.
-
-  The "System Libraries" of an executable work include anything, other than
-  the work as a whole, that (a) is included in the normal form of packaging
-  a Major Component, but which is not part of that Major Component, and (b)
-  in the absence of a less restrictive license, would otherwise be
-  proprietary.
-
-  A Major Component is a Major Component if, within the Program, it is
-  either a library that is used by the Program, or it is a component that
-  is essential to the operation of the Program.
-
-  The source code for a work means the preferred form of the work for
   making modifications to it.  "Object code" means any non-source form of a
   work.
 
@@ -341,5 +241,3 @@ GNU GENERAL PUBLIC LICENSE
   13. Acceptance of Term.
 
   By using or copying the Program, you accept the terms of this License.
-
-  END OF TERMS AND CONDITIONS
