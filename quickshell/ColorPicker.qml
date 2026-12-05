@@ -114,8 +114,20 @@ Popout {
         }
     }
 
+    property bool pendingSave: false
+
     function savePalette() {
-        if (!wallpaperPath) loadCurrent()
+        if (!wallpaperPath) {
+            // loadCurrent() is async — wait for it before calling the
+            // theming script, which rejects an empty image path
+            pendingSave = true
+            loadCurrent()
+            return
+        }
+        applyPalette()
+    }
+
+    function applyPalette() {
         const p = palette.map(function(c) { return c })
         const ansi = p.slice()
         while (ansi.length < 16) ansi.push(p[0])
@@ -134,6 +146,12 @@ Popout {
                 const p = line.trim()
                 if (p && p !== root.wallpaperPath)
                     root.wallpaperPath = p
+            }
+        }
+        onRunningChanged: {
+            if (!running && root.pendingSave) {
+                root.pendingSave = false
+                root.applyPalette()
             }
         }
     }

@@ -1,16 +1,16 @@
-/* Generated from wallpaper: neon-light-ring-huawei-mediapad-stock-3200x2560-716.jpg */
+/* Generated from wallpaper: heath-ledger-joker-monochrome-batman-wallpaper-f9b0f82d513a2d7b26b7084f1051867d.jpg */
 
 * {
-    bg:          #0d1117;
-    fg:          #c9d1d9;
-    accent:      #58a6ff;
-    accent-2:    #8b949e;
-    border:      #58a6ff;
-    urgent:      #f85149;
-    selected-fg: #c9d1d9;
-    entry-fg:    #8b949e;
-    prompt-fg:   #58a6ff;
-    header:      #8b949e;
+    bg:          #242424;
+    fg:          #d2cbbc;
+    accent:      #b884e1;
+    accent-2:    #c4beb6;
+    border:      #b884e1;
+    urgent:      #cb8a86;
+    selected-fg: #d2cbbc;
+    entry-fg:    #c4beb6;
+    prompt-fg:   #b884e1;
+    header:      #c4beb6;
 
     background-color: @bg;
 }
