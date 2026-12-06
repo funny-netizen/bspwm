@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Toast stack: a small top-right X11 panel window (dunst-style), sitting
 // just under the bar. focusable: false keeps notify-send from stealing
@@ -8,6 +9,7 @@ Variants {
     model: Quickshell.screens
 
     PanelWindow {
+        id: toastRoot
         property var modelData
         screen: modelData
 
@@ -31,6 +33,28 @@ Variants {
         visible: Notifications.active.length > 0 && modelData === Quickshell.screens[0]
         implicitWidth: Theme.ps(300)
         implicitHeight: Math.min(col.implicitHeight + Theme.ps(16), Theme.ps(400))
+
+        // bspwm stacks managed clients above _NET_WM_WINDOW_TYPE_DOCK windows,
+        // so aboveWindows alone loses to a window mapped later. Re-raise the
+        // toast when it appears and whenever focus moves between clients.
+        function raiseToast() {
+            if (!toastRoot.visible) return
+            Quickshell.execDetached([Theme.configDir + "/scripts/raise-notification-toast",
+                String(Math.round(toastRoot.width)), String(Math.round(toastRoot.height))])
+        }
+        onVisibleChanged: if (toastRoot.visible) Qt.callLater(raiseToast)
+        Connections {
+            target: Notifications
+            function onActiveChanged() {
+                if (Notifications.active.length > 0) toastRoot.raiseToast()
+            }
+        }
+
+        Process {
+            running: modelData === Quickshell.screens[0]
+            command: ["bspc", "subscribe", "node_focus", "node_stack"]
+            stdout: SplitParser { onRead: () => toastRoot.raiseToast() }
+        }
 
         Rectangle {
             id: card

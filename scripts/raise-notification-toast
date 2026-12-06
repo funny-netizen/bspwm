@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Raise the Quickshell notification toast above bspwm-managed clients.
+
+bspwm stacks managed windows above _NET_WM_WINDOW_TYPE_DOCK windows, so
+Qt's WindowStaysOnTopHint (used by Quickshell's aboveWindows) is not enough
+once a client is mapped after the toast: the toast ends up behind it.
+XRaiseWindow puts the toast back on top without stealing keyboard focus.
+
+Usage: raise-notification-toast [width height]
+
+With width/height, the dock window of that exact size is raised (passed by
+the QML toast). Without them, the smallest dock window below the screen
+width is used, which distinguishes the toast from the full-width bar.
+"""
+
+import ctypes
+import sys
+
+x = ctypes.CDLL("libX11.so.6")
+x.XOpenDisplay.restype = ctypes.c_void_p
+x.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+x.XDefaultRootWindow.restype = ctypes.c_ulong
+x.XDefaultScreen.argtypes = [ctypes.c_void_p]
+x.XDefaultScreen.restype = ctypes.c_int
+x.XDisplayWidth.argtypes = [ctypes.c_void_p, ctypes.c_int]
+x.XDisplayWidth.restype = ctypes.c_int
+x.XQueryTree.argtypes = [ctypes.c_void_p, ctypes.c_ulong,
+    ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong),
+    ctypes.POINTER(ctypes.POINTER(ctypes.c_ulong)), ctypes.POINTER(ctypes.c_uint)]
+x.XQueryTree.restype = ctypes.c_int
+x.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+x.XInternAtom.restype = ctypes.c_ulong
+x.XGetWindowProperty.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong,
+    ctypes.c_long, ctypes.c_long, ctypes.c_int, ctypes.c_ulong,
+    ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_int),
+    ctypes.POINTER(ctypes.c_ulong), ctypes.POINTER(ctypes.c_ulong),
+    ctypes.POINTER(ctypes.POINTER(ctypes.c_ubyte))]
+x.XGetWindowProperty.restype = ctypes.c_int
+x.XGetWindowAttributes.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_void_p]
+x.XGetWindowAttributes.restype = ctypes.c_int
+x.XRaiseWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+x.XFlush.argtypes = [ctypes.c_void_p]
+x.XFree.argtypes = [ctypes.c_void_p]
+
+
+class Attr(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_int), ("y", ctypes.c_int),
+                ("width", ctypes.c_uint), ("height", ctypes.c_uint),
+                ("border_width", ctypes.c_uint), ("depth", ctypes.c_uint),
+                ("visual", ctypes.c_void_p), ("root", ctypes.c_ulong),
+                ("class", ctypes.c_int), ("bit_gravity", ctypes.c_int),
+                ("win_gravity", ctypes.c_int), ("backing_store", ctypes.c_int),
+                ("backing_planes", ctypes.c_ulong), ("backing_pixel", ctypes.c_ulong),
+                ("save_under", ctypes.c_int), ("colormap", ctypes.c_ulong),
+                ("map_installed", ctypes.c_int), ("map_state", ctypes.c_int),
+                ("all_event_masks", ctypes.c_long), ("your_event_mask", ctypes.c_long),
+                ("do_not_propagate_mask", ctypes.c_long), ("override_redirect", ctypes.c_int),
+                ("screen", ctypes.c_void_p)]
+
+
+def atom(display, name):
+    return x.XInternAtom(display, name.encode(), 1)
+
+
+def atom_list(display, wid, property_name):
+    prop = atom(display, property_name)
+    if prop == 0:
+        return []
+    typ, fmt, count, remaining, data = (ctypes.c_ulong(), ctypes.c_int(),
+        ctypes.c_ulong(), ctypes.c_ulong(), ctypes.POINTER(ctypes.c_ubyte)())
+    if x.XGetWindowProperty(display, wid, prop, 0, 20, 0, 0,
+                            ctypes.byref(typ), ctypes.byref(fmt), ctypes.byref(count),
+                            ctypes.byref(remaining), ctypes.byref(data)) != 0:
+        return []
+    result = []
+    if typ.value == 4 and data:
+        values = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))
+        result = [values[i] for i in range(count.value)]
+    if data:
+        x.XFree(data)
+    return result
+
+
+def main():
+    display = x.XOpenDisplay(None)
+    if not display:
+        return
+    root = x.XDefaultRootWindow(display)
+    r, parent, children, count = (ctypes.c_ulong(), ctypes.c_ulong(),
+        ctypes.POINTER(ctypes.c_ulong)(), ctypes.c_uint())
+    if not x.XQueryTree(display, root, ctypes.byref(r), ctypes.byref(parent),
+                        ctypes.byref(children), ctypes.byref(count)):
+        return
+    dock = atom(display, "_NET_WM_WINDOW_TYPE_DOCK")
+    screen_width = x.XDisplayWidth(display, x.XDefaultScreen(display))
+    want = None
+    if len(sys.argv) >= 3:
+        try:
+            want = (int(sys.argv[1]), int(sys.argv[2]))
+        except ValueError:
+            want = None
+
+    def raise_matching(target):
+        for i in range(count.value):
+            wid = children[i]
+            if dock not in atom_list(display, wid, "_NET_WM_WINDOW_TYPE"):
+                continue
+            a = Attr()
+            if x.XGetWindowAttributes(display, wid, ctypes.byref(a)) == 0:
+                continue
+            if a.map_state != 2:  # IsViewable
+                continue
+            matches = ((a.width, a.height) == target) if target else (
+                a.width < screen_width and a.y > 0)
+            if matches:
+                x.XRaiseWindow(display, wid)
+                x.XFlush(display)
+                return True
+        return False
+
+    # QML passes the toast's exact size; fall back to "dock that isn't the
+    # full-width bar" if the window has been resized since the call.
+    if not (want and raise_matching(want)):
+        raise_matching(None)
+
+
+if __name__ == "__main__":
+    main()

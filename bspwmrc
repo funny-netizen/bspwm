@@ -104,7 +104,12 @@ pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
     /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
 #respawn lxpolkit
 # Notifications are served by Quickshell's NotificationServer (see
-# quickshell/Notifications.qml) — no separate dunst daemon.
+# quickshell/Notifications.qml). Dunst's unit is D-Bus activatable, so a
+# notify-send during a quickshell restart would otherwise start dunst and
+# steal org.freedesktop.Notifications. Stop and mask it before launching
+# the bar; unmask with `systemctl --user unmask dunst.service` if wanted.
+systemctl --user stop dunst.service >/dev/null 2>&1
+systemctl --user mask dunst.service >/dev/null 2>&1
 respawn picom --config ~/.config/bspwm/picom/picom.conf -b
 ~/.fehbg &
 
