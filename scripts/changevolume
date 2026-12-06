@@ -7,7 +7,7 @@
 #
 # Usage: changevolume {up|down|mute}
 
-VOL_STEP=2
+VOL_STEP=5
 
 get_icon() {
     # Pick icon based on level + mute state.
@@ -37,12 +37,16 @@ notify_volume() {
 case "$1" in
     up)
         pamixer -u
-        pamixer -i "$VOL_STEP" --allow-boost
+        # cap at 100%: no --allow-boost, plus clamp any existing boost
+        pamixer --set-limit 100
+        pamixer -i "$VOL_STEP"
         notify_volume
         ;;
     down)
         pamixer -u
-        pamixer -d "$VOL_STEP" --allow-boost
+        # cap at 100%: clamp any existing boost
+        pamixer --set-limit 100
+        pamixer -d "$VOL_STEP"
         notify_volume
         ;;
     mute)
