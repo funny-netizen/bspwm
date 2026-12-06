@@ -62,13 +62,20 @@ first: a small, bright, hue-distinct cluster — a lamp, neon sign, sunset
 sliver — becomes the accent even though it barely registers in the
 histogram, and the dominant field hue steps down to secondary; images
 without one behave exactly as before and the script fans it
-out to bar/rofi/kitty/GTK/borders.
+out to bar/rofi/kitty/borders.
 
 Notifications are served by `Notifications.qml` via Quickshell's native
 `NotificationServer` — `notify-send` still works, but history, DND and the
 top-right toast (`NotificationToast.qml`) live in the bar process and use the
 same `Theme.qml` colors, so both the WallpaperPicker and the ColorPicker
 re-color them live. `super+grave` toggles the history popup.
+
+bspwm stacks managed clients above dock windows, so `aboveWindows: true`
+alone can leave the toast behind a window mapped later. The toast re-raises
+itself via `scripts/raise-notification-toast` whenever a notification arrives
+or focus changes. `bspwmrc` also stops/masks the D-Bus-activatable
+`dunst.service` so a `notify-send` during a bar restart cannot steal
+`org.freedesktop.Notifications` back.
 
 ## Controls
 

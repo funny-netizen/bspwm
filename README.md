@@ -106,7 +106,6 @@ echo "your_openweathermap_api_key" > ~/.config/bspwm/weather-location
 sudo pacman -S \
     bspwm \
     sxhkd \
-    qt6-qtquick \
     qt6-declarative \
     polkit \
     mate-polkit \
@@ -134,16 +133,26 @@ bspc wm -r
 
 | Keybinding | Action |
 |------------|--------|
-| `Super + L` | Toggle layout picker |
-| `Super + Right` | Toggle slider popup |
-| `Super + W` | Open tabs (if `tabbed` built) |
-| `Super + Shift + R` | Restart BSPWM |
-| `Super + P` | Power menu |
-| `Super + N` | Network menu |
-| `Super + C` | Browser (helium) |
-| `Super + Alt + A` | Audio scratchpad |
-| `Super + Alt + S` | Screenshot |
-| `Super + Alt + Shift + S` | Screenshot with selection |
+| `Super + d` | Rofi app menu |
+| `Super + c` | Helium browser |
+| `Super + shift + c` | Helium incognito |
+| `Super + n` | Network menu |
+| `Super + shift + m` | Command menu |
+| `Super + shift + t` | Wallpaper picker |
+| `Super + grave` | Toggle notification history |
+| `Super + alt + l` | Cycle layouts |
+| `Super + alt + Left/Right` | Move window to prev/next workspace |
+| `Super + ctrl + Left/Right` | Nearest occupied workspace |
+| `Super + ctrl + h/j/k/l` | Resize window |
+| `Super + shift + r` | Restart BSPWM |
+| `Super + ctrl + r` | Restart quickshell bar |
+| `Super + alt + a` | Audio scratchpad |
+| `ctrl + alt + Delete` | Power menu |
+| `XF86AudioRaiseVolume` | Volume up (+5%, cap 100%) |
+| `XF86AudioLowerVolume` | Volume down (−5%) |
+| `XF86AudioMute` | Toggle mute |
+| `Print` | Screenshot (region) |
+| `Super + p` | Fullscreen screenshot |
 
 ## 🛠️ Scripts
 
