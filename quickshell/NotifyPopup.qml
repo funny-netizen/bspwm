@@ -1,84 +1,21 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 // Recent notifications under the bell (right-click): vertical list from
-// dunst's history — urgency stripes, hover-dismiss, clear-all. DND itself
-// stays on the bell's left click.
+// Notifications.history — urgency stripes, hover-dismiss, clear-all. DND
+// itself stays on the bell's left click. No dunstctl / subprocess needed.
 Popout {
     id: root
 
     cardWidth: Theme.ps(226)
     cardHeight: Math.min(Theme.ps(43) + list.contentHeight, Theme.ps(286))
 
-    property var notifs: []
-    property real uptimeSecs: 0
-
-    onVisibleChanged: if (visible) refresh()
-
-    function refresh() {
-        uptimeProc.running = true
-        histProc.running = false
-        histProc.running = true
-    }
-
-    Process {
-        id: uptimeProc
-        command: ["cat", "/proc/uptime"]
-        stdout: SplitParser {
-            onRead: line => root.uptimeSecs = parseFloat(line.split(" ")[0]) || 0
-        }
-    }
-
-    property string _hist: ""
-    Process {
-        id: histProc
-        command: ["dunstctl", "history"]
-        stdout: SplitParser {
-            onRead: line => root._hist += line
-        }
-        onRunningChanged: {
-            if (running) root._hist = ""
-            else root.parseHistory(root._hist)
-        }
-    }
-
-    function parseHistory(txt) {
-        try {
-            const j = JSON.parse(txt)
-            const arr = (j.data && j.data[0]) ? j.data[0] : []
-            const out = []
-            for (const n of arr) {
-                out.push({
-                    nid: n.id?.data ?? 0,
-                    app: n.appname?.data ?? "",
-                    summary: n.summary?.data ?? "",
-                    body: String(n.body?.data ?? "").replace(/<[^>]*>/g, ""),
-                    urgency: n.urgency?.data ?? "NORMAL",
-                    ts: (n.timestamp?.data ?? 0) / 1000000
-                })
-            }
-            notifs = out.slice(0, 12)
-        } catch (e) {
-            notifs = []
-        }
-    }
-
     function age(ts) {
-        const d = Math.max(0, uptimeSecs - ts)
+        const d = Math.max(0, Date.now() / 1000 - ts / 1000)
         if (d < 60) return "now"
         if (d < 3600) return Math.floor(d / 60) + "m"
         if (d < 86400) return Math.floor(d / 3600) + "h"
         return Math.floor(d / 86400) + "d"
-    }
-
-    Timer {
-        id: reHist
-        interval: 250
-        onTriggered: {
-            histProc.running = false
-            histProc.running = true
-        }
     }
 
     // header: title + clear all
@@ -101,7 +38,7 @@ Popout {
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.notifs.length > 0
+            visible: Notifications.history.length > 0
             text: "clear all"
             color: clearMa.containsMouse ? Theme.fg : Qt.alpha(Theme.fg, 0.5)
             font.family: Theme.fontFamily
@@ -111,10 +48,7 @@ Popout {
                 anchors.fill: parent
                 anchors.margins: -Theme.ps(3)
                 hoverEnabled: true
-                onClicked: {
-                    Quickshell.execDetached(["dunstctl", "history-clear"])
-                    reHist.restart()
-                }
+                onClicked: Notifications.clear()
             }
         }
     }
@@ -135,7 +69,7 @@ Popout {
             spacing: Theme.ps(4)
 
             Text {
-                visible: root.notifs.length === 0
+                visible: Notifications.history.length === 0
                 text: "nothing missed"
                 color: Qt.alpha(Theme.fg, 0.35)
                 font.family: Theme.fontFamily
@@ -144,7 +78,7 @@ Popout {
             }
 
             Repeater {
-                model: root.notifs
+                model: Notifications.history
 
                 Rectangle {
                     id: ncard
@@ -162,8 +96,8 @@ Popout {
                         anchors.margins: Theme.ps(4)
                         width: Theme.ps(2)
                         radius: Theme.ps(1)
-                        color: ncard.modelData.urgency === "CRITICAL" ? Theme.red
-                             : ncard.modelData.urgency === "LOW" ? Qt.alpha(Theme.fg, 0.25)
+                        color: ncard.modelData.urgency === 2 ? Theme.red
+                             : ncard.modelData.urgency === 0 ? Qt.alpha(Theme.fg, 0.25)
                              : Theme.accent
                     }
 
@@ -213,11 +147,7 @@ Popout {
                                         anchors.fill: parent
                                         anchors.margins: -Theme.ps(3)
                                         hoverEnabled: true
-                                        onClicked: {
-                                            Quickshell.execDetached(["dunstctl", "history-rm",
-                                                String(ncard.modelData.nid)])
-                                            reHist.restart()
-                                        }
+                                        onClicked: Notifications.dismiss(ncard.modelData.nid)
                                     }
                                 }
                             }

@@ -22,7 +22,7 @@ BarModule {
     label: pomoRunning ? fmtPomo(pomoLeft) : pomoDone ? "0:00" : ""
     labelColor: pomoDone ? Theme.bg : Theme.fg
     // time's-up alert: the pill itself goes red until acknowledged, so
-    // the signal survives DND (which holds the dunst notification back)
+    // the signal survives DND (which holds the toast back)
     color: pomoDone ? Theme.red
          : hovered ? Qt.alpha(Theme.fg, 0.14) : Qt.alpha(Theme.fg, 0.07)
     progress: pomoRunning ? pomoLeft / pomoTotal : -1
@@ -150,7 +150,7 @@ BarModule {
                 root.pomoDone = true
                 root.persistPomo()
                 // chime plays regardless of DND — it's an alarm; the
-                // notification lands in dunst history if DND holds it
+                // notification lands in Quickshell history if DND holds it
                 Quickshell.execDetached(["paplay", "--volume=40000",
                     "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"])
                 Quickshell.execDetached(["notify-send", "-u", "critical",
@@ -331,7 +331,9 @@ BarModule {
                           active: root.pomoRunning,
                           altFn: () => root.cyclePomoPreset(),
                           onScroll: dir => root.nudgePomo(dir),
-                          run: () => root.togglePomodoro() }
+                          run: () => root.togglePomodoro() },
+                        { icon: "󰅐", label: "Replay",
+                          run: () => Sys.popNotification() }
                     ]
                     TogglePill {}
                 }

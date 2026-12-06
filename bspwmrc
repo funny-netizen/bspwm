@@ -78,7 +78,7 @@ bspc rule -a "ai.elementlabs.bionic "desktop='^8' follow=on
 bspc rule -a heroic desktop='^7' follow=on
 bspc rule -a net.lutris.Lutris desktop='^7' follow=on
 bspc rule -a steam desktop='^7' follow=on
-#bspc rule -a discord desktop='^6'
+bspc rule -a discord desktop='^6'
 bspc rule -a discord desktop='^5'
 bspc rule -a Geany desktop='^4' follow=on
 bspc rule -a Thunar desktop='^3' follow=on
@@ -103,7 +103,8 @@ respawn() {
 pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
     /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
 #respawn lxpolkit
-respawn dunst -config ~/.config/bspwm/dunst/dunstrc
+# Notifications are served by Quickshell's NotificationServer (see
+# quickshell/Notifications.qml) — no separate dunst daemon.
 respawn picom --config ~/.config/bspwm/picom/picom.conf -b
 ~/.fehbg &
 

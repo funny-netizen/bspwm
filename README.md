@@ -41,14 +41,15 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── quickshell/         # Qt-based bar and popups
 │   ├── shell.qml       # Main entry
 │   ├── Theme.qml       # Colors and scaling rules
+│   ├── Notifications.qml   # D-Bus notification server + history + DND
+│   ├── NotificationToast.qml # Top-right toast stack
 │   ├── qmldir          # QML module declarations
 │   └── *.qml           # Bar modules and popups
 ├── scripts/            # Helper scripts
-├── dunst/              # Notification daemon
 ├── rofi/               # Launcher
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
-├── tabbed/             # BSPWM tabs (source)
+├── tabbed/             # Generic X11 tabbed container (source)
 ├── fonts/              # Font files
 ├── wallpaper/          # Wallpaper images
 │   └── [images here]   # Wallpaper files (auto-scanned by WallpaperPicker)
@@ -109,7 +110,6 @@ sudo pacman -S \
     qt6-declarative \
     polkit \
     mate-polkit \
-    dunst \
     rofi \
     kitty \
     picom \

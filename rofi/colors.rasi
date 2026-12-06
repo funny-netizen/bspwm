@@ -1,16 +1,16 @@
-/* Generated from wallpaper: heath-ledger-joker-monochrome-batman-wallpaper-f9b0f82d513a2d7b26b7084f1051867d.jpg */
+/* Generated from wallpaper: Naughty Dog.jpg */
 
 * {
-    bg:          #242424;
-    fg:          #d2cbbc;
-    accent:      #b884e1;
-    accent-2:    #c4beb6;
-    border:      #b884e1;
+    bg:          #171b1c;
+    fg:          #d2c3bc;
+    accent:      #8b90d3;
+    accent-2:    #b4a0c5;
+    border:      #8b90d3;
     urgent:      #cb8a86;
-    selected-fg: #d2cbbc;
-    entry-fg:    #c4beb6;
-    prompt-fg:   #b884e1;
-    header:      #c4beb6;
+    selected-fg: #d2c3bc;
+    entry-fg:    #b4a0c5;
+    prompt-fg:   #8b90d3;
+    header:      #b4a0c5;
 
     background-color: @bg;
 }

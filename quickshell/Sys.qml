@@ -83,7 +83,8 @@ Singleton {
     }
 
     property bool capsOn: false
-    property bool dndOn: false
+    // DND state lives in the Quickshell notification server (no dunstctl)
+    readonly property bool dndOn: Notifications.dndOn
     property bool micMuted: false
     // popups need a compositor for their transparent fullscreen catcher;
     // Popout degrades to card-only windows when picom isn't running
@@ -96,29 +97,27 @@ Singleton {
         onTriggered: capsProc.running = true
     }
 
-    // one process per tick covers the indicators: caps lock + dunst
-    // paused + default-source mute
+    // one process per tick covers the remaining X11 indicators:
+    // caps lock + default-source mute + compositor presence
     Process {
         id: capsProc
         command: ["sh", "-c", "xset q | awk '/Caps Lock/{print $4}'; " +
-            "dunstctl is-paused 2>/dev/null; " +
             "pactl get-source-mute @DEFAULT_SOURCE@ 2>/dev/null; " +
             "pgrep -x picom >/dev/null && echo comp || echo nocomp"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.trim().split("\n")
                 root.capsOn = lines[0] === "on"
-                root.dndOn = lines[1] === "true"
-                root.micMuted = lines[2] === "Mute: yes"
-                root.composited = lines[3] !== "nocomp"
+                root.micMuted = lines[1] === "Mute: yes"
+                root.composited = lines[2] !== "nocomp"
             }
         }
     }
 
-    // fast re-poll so the icon settles right after a toggle instead of
-    // waiting out (or fighting) the 1s tick
+    // fast re-poll so the mic icon settles right after a toggle instead of
+    // waiting out the 1s tick
     Timer {
-        id: dndRefresh
+        id: indicatorRefresh
         interval: 300
         onTriggered: capsProc.running = true
     }
@@ -127,24 +126,12 @@ Singleton {
         Quickshell.execDetached(["pactl", "set-source-mute",
                                  "@DEFAULT_SOURCE@", "toggle"])
         micMuted = !micMuted
-        dndRefresh.restart()
+        indicatorRefresh.restart()
     }
 
-    function toggleDnd() {
-        Quickshell.execDetached(["dunstctl", "set-paused", "toggle"])
-        dndOn = !dndOn
-        dndRefresh.restart()
-    }
-    function popNotification() {
-        // replaying must always show something: leave DND first, and say so
-        // when the history is empty instead of silently doing nothing
-        Quickshell.execDetached(["sh", "-c",
-            "dunstctl set-paused false; " +
-            "if [ \"$(dunstctl count history)\" -eq 0 ]; then " +
-            "notify-send -a dunst -t 2000 'Notifications' 'History is empty'; " +
-            "else dunstctl history-pop; fi"])
-        dndRefresh.restart()
-    }
+    function toggleDnd() { Notifications.toggleDnd() }
+
+    function popNotification() { Notifications.pop() }
 
     Timer {
         interval: 10000

@@ -51,6 +51,8 @@ bspc config active_border_color   "$PRIMARY"
 bspc config focused_border_color  "$PRIMARY"
 bspc config normal_border_color   "$BG"
 EOF
+# apply borders now as well as on the bspc wm -r at the end
+sh "$CONFIG_DIR/colors.sh" 2>/dev/null || true
 
 # 3. Rofi.
 cat > "$CONFIG_DIR/rofi/colors.rasi" <<EOF
@@ -72,24 +74,7 @@ cat > "$CONFIG_DIR/rofi/colors.rasi" <<EOF
 }
 EOF
 
-# 4. Dunst — replace the quoted hex on each `# THEME: dunst_<key>` marker line.
-DUNSTRC="$CONFIG_DIR/dunst/dunstrc"
-set_dunst() { sed -i "/# THEME: dunst_$1\$/s/\"#[0-9a-fA-F]*\"/\"$2\"/" "$DUNSTRC"; }
-set_dunst frame_global       "$PRIMARY"
-set_dunst bg_low             "$BG"
-set_dunst fg_low             "$DISABLED"
-set_dunst frame_low          "$PRIMARY"
-set_dunst highlight_low      "$SECONDARY"
-set_dunst bg_normal          "$BG"
-set_dunst fg_normal          "$FG"
-set_dunst frame_normal       "$PRIMARY"
-set_dunst highlight_normal   "$PRIMARY"
-set_dunst bg_critical        "$BG"
-set_dunst fg_critical        "$FG"
-set_dunst frame_critical     "$ALERT"
-set_dunst highlight_critical "$ALERT"
-
-# 5. Kitty — session-local config dir (KITTY_CONFIG_DIRECTORY); SIGUSR1
+# 4. Kitty — session-local config dir (KITTY_CONFIG_DIRECTORY); SIGUSR1
 #    reloads running instances. ~/.config/kitty is left alone.
 if mkdir -p "$CONFIG_DIR/kitty"; then
     cat > "$CONFIG_DIR/kitty/current-theme.conf" <<EOF
@@ -175,10 +160,8 @@ fi
 #    ever synced back into the setup repo.
 feh --bg-fill "$IMG"
 sed -i "s|feh --bg-fill.*|feh --bg-fill \"\$HOME${CONFIG_DIR#"$HOME"}/wallpaper/$(basename "$IMG")\" \&|" "$CONFIG_DIR/bspwmrc"
-mkdir -p "$HOME/.cache/bspwm" "$HOME/.config/dunst"
+mkdir -p "$HOME/.cache/bspwm"
 echo "$IMG" > "$HOME/.cache/bspwm/current_wallpaper"
-# the dunst symlink follows the active session's config
-ln -sfn "$CONFIG_DIR/dunst/dunstrc" "$HOME/.config/dunst/dunstrc"
 
 # 7. GTK — wpgtk-style recolor: copy Orchis-Dark-Nord and substitute its
 #    (fixed, known) palette with ours. Text in Orchis-dark is white-alpha,
@@ -279,15 +262,13 @@ if gtk_template_ok; then
         gsettings set org.gnome.desktop.interface color-scheme prefer-dark 2>/dev/null || true
     fi
 
-    # GTK4/libadwaita reads ~/.config/gtk-4.0 directly (new apps pick it up)
-    mkdir -p "$HOME/.config/gtk-4.0"
-    for f in assets gtk.css gtk-dark.css; do
-        ln -sfn "$DST/gtk-4.0/$f" "$HOME/.config/gtk-4.0/$f"
-    done
+    # GTK4/libadwaita follows gsettings (set above) — no extra symlinks into
+    # ~/.config/gtk-4.0, which would leak config outside this repo root.
 fi
 
-# 8. Reload — re-execs bspwmrc: sources colors.sh, respawns dunst with the
-#    new colors. quickshell survives (-n) and re-themes via colors.ini.
+# 8. Reload — re-execs bspwmrc: sources colors.sh for bspwm borders.
+#    quickshell survives (-n) and re-themes via colors.ini; its
+#    NotificationServer toast colors follow the same Theme.qml palette.
 bspc wm -r
 
 sleep 0.5

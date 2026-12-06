@@ -62,8 +62,13 @@ first: a small, bright, hue-distinct cluster — a lamp, neon sign, sunset
 sliver — becomes the accent even though it barely registers in the
 histogram, and the dominant field hue steps down to secondary; images
 without one behave exactly as before and the script fans it
-out to bar/rofi/dunst/kitty/GTK/borders. Dunst's config is symlinked from
-`~/.config/dunst/dunstrc` so D-Bus-spawned dunst is themed too.
+out to bar/rofi/kitty/GTK/borders.
+
+Notifications are served by `Notifications.qml` via Quickshell's native
+`NotificationServer` — `notify-send` still works, but history, DND and the
+top-right toast (`NotificationToast.qml`) live in the bar process and use the
+same `Theme.qml` colors, so both the WallpaperPicker and the ColorPicker
+re-color them live. `super+grave` toggles the history popup.
 
 ## Controls
 
@@ -87,7 +92,8 @@ out to bar/rofi/dunst/kitty/GTK/borders. Dunst's config is symlinked from
 | Commands | command menu popup | —            | —            | —               |
 
 Keybindings: `super+shift+t` wallpaper picker · `super+n` network app ·
-`super+t` cycle layouts · `super+shift+m` command menu · `super+ctrl+r`
+`super+t` cycle layouts · `super+shift+m` command menu · `super+grave`
+notification history · `super+ctrl+r`
 restart the bar.
 
 The command menu (󰘳, right end of the bar) is the quick-settings panel:

@@ -28,10 +28,6 @@ super + slash
 super + shift + t
 	qs -p ~/.config/bspwm/quickshell ipc call wallpapers toggle
 
-# Color picker (manual HSL tweaks + save palette)
-super + shift + c
-	qs -p ~/.config/bspwm/quickshell ipc call colorpicker toggle
-
 # Command Menu (bar popup of shell actions)
 super + shift + m
 	qs -p ~/.config/bspwm/quickshell ipc call commands toggle
@@ -47,7 +43,7 @@ super + e
 # Launch Geany (Text Editor)
 super + shift + e
 	geany
-    
+
 # Launch Taskman (Lxtask)
 super + t
 	lxtask
@@ -56,24 +52,16 @@ super + t
 
 # ~ quoted: sxhkd runs binds through $SHELL, and zsh errors on unquoted ~word
 # Set Window State: Floating Mode
-super +  space
+super + space
 	bspc node -t '~floating'
 
 # Set Window State: Fullscreen Mode
-super +  f
+super + f
 	bspc node -t '~fullscreen'
 
 # Cycle layouts (scripts/layout)
-super + t
+super + alt + l
 	~/.config/bspwm/scripts/layout next
-
-# Create tab container or attach window to tabs (bspwm-tabs)
-super + w
-	~/.config/bspwm/bspwm-tabs/bspwm-tabs attach
-
-# Detach window from tab container
-super + shift + w
-	~/.config/bspwm/bspwm-tabs/bspwm-tabs detach
 
 # Scratchpad slots 1-3: add focused window if slot empty, else toggle visibility
 super + alt + {1,2,3}
@@ -105,6 +93,10 @@ super + shift + r
 super + ctrl + r
 	~/.config/bspwm/scripts/bar restart
 
+# Toggle notification history (replaces dunst's ctrl+grave)
+super + grave
+	qs -p ~/.config/bspwm/quickshell ipc call notifications toggle
+
 # Quit bspwm (Exit Window Manager)
 super + shift + q
 	bspc quit
@@ -114,7 +106,7 @@ super + q
 	bspc node -c
 
 # Shutdown or Reboot
-ctrl + alt + Delete 
+ctrl + alt + Delete
 	~/.config/bspwm/scripts/power
 
 # === WINDOW NAVIGATION ===
@@ -177,36 +169,41 @@ super + shift + {1-9,0}
 super + shift + {minus,equal}
 	bspc node --to-desktop ^{11,12}
 
-
+# Cycle to next/previous occupied workspace
 super + Tab
 	bspc desktop -f next.occupied.local
 
 super + shift + Tab
 	bspc desktop -f prev.occupied.local
 
+# Switch to nearest occupied workspace on the left/right
+super + ctrl + Left
+	bspc desktop -f prev.occupied.local
+
+super + ctrl + Right
+	bspc desktop -f next.occupied.local
+
 # Move focused window to left/right workspace (sequential navigation)
-super + alt + left
+super + alt + Left
 	bspc node -d prev.local --follow
 
-super + alt + right
+super + alt + Right
 	bspc node -d next.local --follow
 
 # === WINDOW RESIZE ===
 
-# Resize: shrink width (falls back to the opposite edge at screen borders)
-super + ctrl + {Left,h}
+# Resize width/height with vim keys (h = left, l = right, j = down, k = up)
+# Fall back to the opposite edge at screen borders
+super + ctrl + h
 	bspc node -z right -40 0 || bspc node -z left 40 0
 
-# Resize: expand width
-super + ctrl + {Right,l}
+super + ctrl + l
 	bspc node -z right 40 0 || bspc node -z left -40 0
 
-# Resize: expand height
-super + ctrl + {Down,j}
+super + ctrl + j
 	bspc node -z bottom 0 40 || bspc node -z top 0 40
 
-# Resize: shrink height
-super + ctrl + {Up,k}
+super + ctrl + k
 	bspc node -z bottom 0 -40 || bspc node -z top 0 -40
 
 # Resize All Windows Equally
