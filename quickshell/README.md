@@ -64,6 +64,21 @@ histogram, and the dominant field hue steps down to secondary; images
 without one behave exactly as before and the script fans it
 out to bar/rofi/kitty/borders.
 
+`ColorPicker.qml` has a **Select Palettes** button next to **Save Palette**.
+It opens `PalettePicker.qml`, the same `Popout` the bar's Color button owns
+(anchored under that bar button, like `LayoutPicker`): seven ready-made themes
+in a vertical, alphabetical drop-down — Catppuccin
+Frappé, Catppuccin Latte, Catppuccin Macchiato, Catppuccin Mocha, Dracula,
+Nord and Tokyo Night. Preset colors and their upstream ANSI16 tables live in
+`palettes.js`; choosing one loads the HSL sliders and swatches and closes the
+drop-down, then **Save Palette** applies it through the same `wallpaper-theme`
+pipeline. Editing a slider turns the choice into a custom palette, so it falls
+back to the old padded ANSI table. Presets only recolor the current wallpaper
+— they do not change it. IPC: `colorpicker preset <id>` loads a preset,
+`colorpicker applyPreset <id>` loads and applies it. Slider drags lock
+`Flickable` (`preventStealing` plus a scroll lock), so the popup box stays put
+even if the pointer wobbles vertically.
+
 Notifications are served by `Notifications.qml` via Quickshell's native
 `NotificationServer` — `notify-send` still works, but history, DND and the
 top-right toast (`NotificationToast.qml`) live in the bar process and use the

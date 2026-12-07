@@ -24,6 +24,7 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 - **Notify** - Popup notifications
 - **Commands** - Quick commands (reboot, screenshot, updates, etc.)
 - **Wallpaper Picker** - Browse and set wallpapers
+- **Color Picker** - HSL sliders + separate "Select Palettes" drop-down (Catppuccin, Dracula, Nord, Tokyo Night)
 
 ### System Integration
 - **Polkit-Mate** authentication agent (MATE, not GNOME)

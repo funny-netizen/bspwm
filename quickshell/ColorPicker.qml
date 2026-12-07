@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "palettes.js" as Palettes
 
 // Manual color picker popup: tweak the active palette with HSL sliders and
 // save it back through scripts/wallpaper-theme (same pipeline WallpaperPicker
@@ -27,6 +28,37 @@ Popout {
     property var lights: basePalette.map(function(c) { return parseColor(c)[2] })
 
     property var names: ["bg", "altbg", "fg", "border", "primary", "secondary", "alert", "disabled"]
+
+    // Alphabetical ready-made palettes (Catppuccin flavors, Dracula, Nord,
+    // Tokyo Night). Each carries 8 semantic colors + upstream ANSI16.
+    readonly property var presets: Palettes.presets
+
+    // Preset ANSI16 is kept only while the palette is untouched. Slider edits
+    // clear it so a custom palette never ships an unrelated ANSI table.
+    property var ansi16: []
+    property string selectedPresetId: ""
+    // PalettePicker is instantiated by the bar's ColorButton (like LayoutPicker
+    // owns its picker); set once so the button below can open that instance.
+    property var palettePicker: null
+
+    // While a ColorSlider owns the mouse, Flickable must not scroll: the
+    // popup (box) stays put even if the pointer wobbles vertically.
+    property bool sliderDragging: false
+    property real sliderStartScrollY: 0
+
+    function sliderDragStarted() {
+        if (!root.sliderDragging) {
+            root.sliderStartScrollY = flick.contentY
+            flick.cancelFlick()
+        }
+        root.sliderDragging = true
+    }
+
+    function sliderDragEnded() {
+        root.sliderDragging = false
+        if (flick.contentY !== root.sliderStartScrollY)
+            flick.contentY = root.sliderStartScrollY
+    }
 
     function parseColor(value) {
         const hex = String(value).replace("#", "")
@@ -85,11 +117,43 @@ Popout {
         if (which === "h") hues = next
         else if (which === "s") sats = next
         else lights = next
+        // Any manual edit makes this a custom palette: the preset ANSI16 no
+        // longer matches, so fall back to padding the semantic colors.
+        ansi16 = []
+        selectedPresetId = ""
     }
 
     function resetColor(i) {
         const c = parseColor(basePalette[i])
         setAdjust("h", i, c[0]); setAdjust("s", i, c[1]); setAdjust("l", i, c[2])
+    }
+
+    // Load a preset into the editable controls. PalettePicker uses
+    // applyPresetById() to persist it immediately before returning here.
+    function loadPreset(preset) {
+        if (!preset || !preset.semantic || preset.semantic.length !== 8)
+            return
+        basePalette = preset.semantic.slice()
+        const nextH = basePalette.map(function(c) { return parseColor(c)[0] })
+        const nextS = basePalette.map(function(c) { return parseColor(c)[1] })
+        const nextL = basePalette.map(function(c) { return parseColor(c)[2] })
+        hues = nextH
+        sats = nextS
+        lights = nextL
+        ansi16 = (preset.ansi16 && preset.ansi16.length === 16)
+                 ? preset.ansi16.slice() : []
+        selectedPresetId = preset.id
+    }
+
+    function loadPresetById(id) {
+        const preset = Palettes.find(id)
+        if (preset) loadPreset(preset)
+    }
+
+    // Convenience for IPC/tests: load a preset and apply it in one step.
+    function applyPresetById(id) {
+        loadPresetById(id)
+        if (selectedPresetId) savePalette()
     }
 
     function loadCurrent() { readCurrentWallpaper.running = true }
@@ -129,8 +193,14 @@ Popout {
 
     function applyPalette() {
         const p = palette.map(function(c) { return c })
-        const ansi = p.slice()
-        while (ansi.length < 16) ansi.push(p[0])
+        let ansi
+        if (ansi16.length === 16) {
+            ansi = ansi16.slice()
+        } else {
+            // Custom palette: preserve the old padded-ANSI behavior.
+            ansi = p.slice()
+            while (ansi.length < 16) ansi.push(p[0])
+        }
         Quickshell.execDetached(
             [Theme.configDir + "/scripts/wallpaper-theme", wallpaperPath]
                 .concat(p).concat(ansi))
@@ -160,6 +230,8 @@ Popout {
         target: "colorpicker"
         function toggle(): void { root.toggle() }
         function load(path: string): void { root.loadWallpaper(path) }
+        function preset(id: string): void { root.loadPresetById(id) }
+        function applyPreset(id: string): void { root.applyPresetById(id) }
     }
 
     // scrollable body — 8 HSL rows don't fit a sane popup height
@@ -170,6 +242,11 @@ Popout {
         clip: true
         contentWidth: width
         contentHeight: col.implicitHeight
+        // A slider owns the pointer during a drag: lock scrolling so the
+        // popup box stays still even when the pointer moves vertically.
+        interactive: !root.sliderDragging
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
 
         Column {
             id: col
@@ -259,18 +336,24 @@ Popout {
                                 value: root.hues[index]
                                 displayText: "H " + Math.round(root.hues[index])
                                 onChanged: function(v) { root.setAdjust("h", index, v) }
+                                onDragStarted: root.sliderDragStarted()
+                                onDragEnded: root.sliderDragEnded()
                             }
                             ColorSlider {
                                 from: 0; to: 1
                                 value: root.sats[index]
                                 displayText: "S " + Math.round(root.sats[index] * 100) + "%"
                                 onChanged: function(v) { root.setAdjust("s", index, v) }
+                                onDragStarted: root.sliderDragStarted()
+                                onDragEnded: root.sliderDragEnded()
                             }
                             ColorSlider {
                                 from: 0; to: 1
                                 value: root.lights[index]
                                 displayText: "L " + Math.round(root.lights[index] * 100) + "%"
                                 onChanged: function(v) { root.setAdjust("l", index, v) }
+                                onDragStarted: root.sliderDragStarted()
+                                onDragEnded: root.sliderDragEnded()
                             }
                         }
 
@@ -301,29 +384,70 @@ Popout {
                 }
             }
 
-            // --- save ---
-            Rectangle {
+            // --- actions: Save Palette + separate palette drop-down ---
+            Row {
+                id: actionRow
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Theme.ps(180)
+                width: Theme.ps(180) + Theme.ps(150) + Theme.ps(8)
                 height: Theme.ps(42)
-                radius: Theme.ps(5)
-                color: saveMa.containsMouse ? Qt.alpha(Theme.accent, 0.85) : Theme.accent
+                spacing: Theme.ps(8)
 
-                Text {
-                    anchors.fill: parent
-                    text: "Save Palette"
-                    font.pixelSize: Theme.ps(13)
-                    font.family: Theme.fontFamily
-                    color: Theme.bg
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                Rectangle {
+                    id: saveBtn
+                    width: Theme.ps(180)
+                    height: parent.height
+                    radius: Theme.ps(5)
+                    color: saveMa.containsMouse ? Qt.alpha(Theme.accent, 0.85) : Theme.accent
+
+                    Text {
+                        anchors.fill: parent
+                        text: "Save Palette"
+                        font.pixelSize: Theme.ps(13)
+                        font.family: Theme.fontFamily
+                        color: Theme.bg
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        id: saveMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: root.savePalette()
+                    }
                 }
 
-                MouseArea {
-                    id: saveMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: root.savePalette()
+                Rectangle {
+                    id: paletteBtn
+                    width: Theme.ps(150)
+                    height: parent.height
+                    radius: Theme.ps(5)
+                    color: palettesMa.containsMouse ? Qt.alpha(Theme.fg, 0.16)
+                                                    : Qt.alpha(Theme.fg, 0.08)
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.accent, 0.5)
+
+                    Text {
+                        anchors.fill: parent
+                        text: "Select Palettes"
+                        font.pixelSize: Theme.ps(12)
+                        font.family: Theme.fontFamily
+                        color: Theme.fg
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        id: palettesMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: {
+                            if (!root.palettePicker) return
+                            const picker = root.palettePicker
+                            root.visible = false
+                            Qt.callLater(function() { picker.open() })
+                        }
+                    }
                 }
             }
         }

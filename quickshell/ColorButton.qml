@@ -19,5 +19,17 @@ BarModule {
         Behavior on color { ColorAnimation { duration: 250 } }
     }
 
-    onClicked: ColorPicker.open(root)
+    onClicked: {
+        palettePicker.visible = false
+        ColorPicker.open(root)
+    }
+
+    // Drop-down palette list, anchored here in the bar like LayoutPicker's
+    // picker. ColorPicker's in-popup button toggles this same instance.
+    PalettePicker {
+        id: palettePicker
+        anchorItem: root
+    }
+
+    Component.onCompleted: ColorPicker.palettePicker = palettePicker
 }

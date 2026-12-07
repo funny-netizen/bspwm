@@ -12,6 +12,7 @@ Tags Tags.qml
 LayoutButton LayoutButton.qml
 LayoutIcon LayoutIcon.qml
 LayoutPicker LayoutPicker.qml
+PalettePicker PalettePicker.qml
 SliderPopup SliderPopup.qml
 Commands Commands.qml
 Title Title.qml

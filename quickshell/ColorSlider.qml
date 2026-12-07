@@ -17,6 +17,10 @@ Item {
     readonly property real ratio: (value - from) / (to - from)
 
     signal changed(real v)
+    signal dragStarted()
+    signal dragEnded()
+
+    property bool dragging: false
 
     width: parent.width
     height: Theme.ps(20)
@@ -50,10 +54,12 @@ Item {
     }
 
     MouseArea {
+        id: sliderMa
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: slider.trackWidth
+        preventStealing: true
 
         function apply(x) {
             const t = Math.max(0, Math.min(1, x / slider.trackWidth))
@@ -62,7 +68,25 @@ Item {
             slider.changed(v)
         }
 
-        onPressed: apply(mouseX)
-        onPositionChanged: if (pressed) apply(mouseX)
+        onPressed: {
+            if (!slider.dragging) {
+                slider.dragging = true
+                slider.dragStarted()
+            }
+            apply(mouseX)
+        }
+        onPositionChanged: if (sliderMa.pressed) apply(mouseX)
+        onReleased: {
+            if (slider.dragging) {
+                slider.dragging = false
+                slider.dragEnded()
+            }
+        }
+        onCanceled: {
+            if (slider.dragging) {
+                slider.dragging = false
+                slider.dragEnded()
+            }
+        }
     }
 }
