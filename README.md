@@ -50,7 +50,6 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── rofi/               # Launcher
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
-├── tabbed/             # Generic X11 tabbed container (source)
 ├── fonts/              # Font files
 ├── wallpaper/          # Wallpaper images
 │   └── [images here]   # Wallpaper files (auto-scanned by WallpaperPicker)
