@@ -15,22 +15,22 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 - **Right-click** Layout button → slider/tweaks popup
 
 ### Popups (all scaled via `Theme.ps()`)
-- **Layout Picker** - 7 layouts + "Desktop Tweaks" button
+- **Layout Picker** - 9 layouts + "Desktop Tweaks" button
 - **Slider Popup** - Window Gap, Border Width, Bar Height, Element Scale, Split Ratio, Popup Scale
 - **Weather** - Current conditions and forecast
 - **Calendar** - Monthly calendar with navigation
 - **Volume** - Mute toggle, output selector, pavucontrol
 - **Media** - Now playing with controls
-- **Notify** - Popup notifications
-- **Commands** - Quick commands (reboot, screenshot, updates, etc.)
-- **Wallpaper Picker** - Browse and set wallpapers
+- **Notify** - Notification history with clear-all
+- **Commands** - Quick commands (power profile, keep awake, mic, night light, DND, pomodoro, brightness, updates)
+- **Wallpaper Picker** - Browse, set, and theme from wallpapers
 - **Color Picker** - HSL sliders + separate "Select Palettes" drop-down (Catppuccin, Dracula, Nord, Tokyo Night)
 
 ### System Integration
 - **Polkit-Mate** authentication agent (MATE, not GNOME)
-- **Power profiles** (TLP/power-profiles-daemon)
+- **Power profiles** (power-profiles-daemon)
 - **Night light** (redshift)
-- **Screenshots** (import/maim)
+- **Screenshots** (flameshot)
 
 ## 📁 Structure
 
@@ -50,31 +50,30 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── rofi/               # Launcher
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
+├── polybar/
+│   └── colors.ini      # Palette read by Theme.qml
 ├── fonts/              # Font files
-├── wallpaper/          # Wallpaper images
-│   └── [images here]   # Wallpaper files (auto-scanned by WallpaperPicker)
 ├── bar-height          # Bar height (px)
 ├── bar-scale           # Bar scale multiplier
 ├── popup-scale         # Popup scale multiplier (default: 1.5)
-├── weather-location    # Weather API key
-└── weather-units       # Weather units (C/F)
+├── weather-location    # Weather location: city, ZIP, or airport code
+└── weather-units       # Weather units (f/c; absent = locale default)
 ```
 
 ### Wallpaper Location
 
-Wallpapers are stored in the `wallpaper/` directory. The **WallpaperPicker** popup automatically scans this folder and displays all supported image files (`.jpg`, `.jpeg`, `.png`, `.webp`).
+Wallpapers are stored outside this repo, in `~/Pictures/Wallpapers`. The **WallpaperPicker** popup scans that folder and displays `.jpg`, `.jpeg`, and `.png` files.
 
 To add new wallpapers:
 ```bash
-# Copy images to wallpaper folder
-cp /path/to/wallpaper.jpg ~/.config/bspwm/wallpaper/
-
-# Or use the WallpaperPicker popup to browse and set
+cp /path/to/wallpaper.jpg ~/Pictures/Wallpapers/
 ```
+
+The picker re-scans the folder every time it opens.
 
 To change the wallpaper folder location, edit `quickshell/WallpaperPicker.qml`:
 ```qml
-property string wallpaperDir: root.configDir + "/wallpaper"
+property string wallpaperDir: "$HOME/Pictures/Wallpapers"
 ```
 
 ## 🔧 Configuration
@@ -94,10 +93,17 @@ Or use the **Popup Scale** slider in the tweaks popup.
 Use the bar scale slider to adjust bar height and font sizes.
 
 ### Weather
-Set your API key in `weather-location`:
+Set your location (city, ZIP code, or airport code) in `weather-location`:
 ```bash
-echo "your_openweathermap_api_key" > ~/.config/bspwm/weather-location
+echo "Cleveland" > ~/.config/bspwm/weather-location
 ```
+
+Leave the file absent or empty to auto-detect the location by IP. Units live in `weather-units`:
+```bash
+echo "f" > ~/.config/bspwm/weather-units   # "f" or "c"; absent = locale default
+```
+
+Or run `scripts/weather` directly.
 
 ## 🚀 Installation
 
@@ -106,21 +112,26 @@ echo "your_openweathermap_api_key" > ~/.config/bspwm/weather-location
 sudo pacman -S \
     bspwm \
     sxhkd \
-    qt6-declarative \
-    polkit \
-    mate-polkit \
+    quickshell \
     rofi \
     kitty \
     picom \
+    feh \
+    polkit \
+    mate-polkit \
+    pamixer \
+    libnotify \
+    flameshot \
     redshift \
     brightnessctl \
     power-profiles-daemon \
     xdotool \
-    xset \
-    xsetroot \
-    xbacklight \
-    import \
-    maim
+    xorg-xsetroot \
+    xorg-xbacklight \
+    python
+
+# Optional apps launched by keybindings
+sudo pacman -S lxtask thunar geany
 
 # Copy config
 cp -r /path/to/this/repo/* ~/.config/bspwm/
@@ -128,6 +139,8 @@ cp -r /path/to/this/repo/* ~/.config/bspwm/
 # Apply
 bspc wm -r
 ```
+
+Helium (used by `Super + c`) is not in the Arch repos; install it separately.
 
 ## ⌨️ Hotkeys (sxhkd)
 
@@ -159,16 +172,20 @@ bspc wm -r
 | Script | Description |
 |--------|-------------|
 | `scripts/bar` | Start/stop/restart quickshell bar |
-| `scripts/layout` | Change BSPWM layout |
-| `scripts/network` | Network menu |
-| `scripts/power` | Power menu |
-| `scripts/weather` | Weather popup |
-| `scripts/wallpaper-theme` | Set wallpaper |
+| `scripts/changevolume` | Volume up/down/mute with notification (5% steps, 100% cap) |
+| `scripts/help` | Rofi keybinding cheatsheet parsed from sxhkdrc |
+| `scripts/layout` | BSPWM layout engine (get/list/next/prev/set) |
+| `scripts/network` | Network manager window |
+| `scripts/power` | Rofi power menu |
+| `scripts/raise-notification-toast` | Raise the notification toast above other windows |
+| `scripts/scratchpad` | Toggle the dropdown scratchpad terminal |
+| `scripts/scratchpad-promote` | Promote the focused window to a scratchpad slot |
+| `scripts/wallpaper-theme` | Apply wallpaper and regenerate the theme palette |
+| `scripts/weather` | Set weather location and units |
 
 ## 📝 Notes
 
 - **Git repository**: Yes - All changes are tracked
-- **Backup location**: `/tmp/opencode/`
 - **Qt version**: 6.x (Quickshell built against Qt 6.12)
 
 ## 🙏 Acknowledgments
