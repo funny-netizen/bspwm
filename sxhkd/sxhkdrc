@@ -4,9 +4,9 @@
 super + Return
 	kitty
 
-# Launch Rofi Application Menu
+# Launch App Menu (quickshell)
 super + d
-	rofi -show drun -modi drun -line-padding 4 -hide-scrollbar -show-icons -theme ~/.config/bspwm/rofi/config.rasi
+	qs -p ~/.config/bspwm/quickshell ipc call applauncher toggle
 
 # Toggle Scratchpad Terminal
 super + shift + Return
@@ -39,10 +39,6 @@ super + n
 # Launch File Manager (Thunar)
 super + e
 	thunar
-
-# Launch Geany (Text Editor)
-super + shift + e
-	geany
 
 # Launch Taskman (Lxtask)
 super + t
@@ -97,16 +93,16 @@ super + ctrl + r
 super + grave
 	qs -p ~/.config/bspwm/quickshell ipc call notifications toggle
 
-# Quit bspwm (Exit Window Manager)
-super + shift + q
-	bspc quit
-
 # Close Focused Window
 super + q
 	bspc node -c
 
+# Quit bspwm (Exit Window Manager)
+super + shift + q
+	bspc quit
+
 # Shutdown or Reboot
-ctrl + alt + Delete
+super + shift + e
 	~/.config/bspwm/scripts/power
 
 # === WINDOW NAVIGATION ===

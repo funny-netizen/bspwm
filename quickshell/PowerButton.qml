@@ -1,6 +1,6 @@
 import QtQuick
 
-// Opens the existing rofi power menu script.
+// Opens the Quickshell power menu (unused by Bar.qml; kept for other ports).
 BarModule {
     icon: "⏻"
     iconColor: Theme.red

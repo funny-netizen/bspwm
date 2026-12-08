@@ -1,0 +1,3 @@
+singleton Notifications Notifications.qml
+NotificationToast NotificationToast.qml
+NotifyPopup NotifyPopup.qml

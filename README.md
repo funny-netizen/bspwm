@@ -42,12 +42,23 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── quickshell/         # Qt-based bar and popups
 │   ├── shell.qml       # Main entry
 │   ├── Theme.qml       # Colors and scaling rules
-│   ├── Notifications.qml   # D-Bus notification server + history + DND
-│   ├── NotificationToast.qml # Top-right toast stack
+│   ├── notifications -> ../quickshell-notifications  # import link
 │   ├── qmldir          # QML module declarations
 │   └── *.qml           # Bar modules and popups
+├── quickshell-notifications/  # Dunst replacement (own QML module)
+│   ├── Notifications.qml      # D-Bus notification server + history + DND
+│   ├── NotificationToast.qml  # Top-right toast stack
+│   ├── NotifyPopup.qml        # Notification history popup
+│   └── qmldir                 # QML module declarations
+├── quickshell-menu/           # App launcher + power menu (own QML module)
+│   ├── MenuWindow.qml         # Shared centered-window chrome
+│   ├── AppLauncher.qml        # IPC + open-on-demand loader
+│   ├── AppLauncherWindow.qml  # Search field + icon grid
+│   ├── PowerMenu.qml          # IPC + open-on-demand loader
+│   ├── PowerMenuWindow.qml    # Actions + confirmation
+│   └── qmldir                 # QML module declarations
 ├── scripts/            # Helper scripts
-├── rofi/               # Launcher
+├── rofi/               # Script menus (help, weather)
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
 ├── polybar/
@@ -146,7 +157,7 @@ Helium (used by `Super + c`) is not in the Arch repos; install it separately.
 
 | Keybinding | Action |
 |------------|--------|
-| `Super + d` | Rofi app menu |
+| `Super + d` | App launcher (Quickshell) |
 | `Super + c` | Helium browser |
 | `Super + shift + c` | Helium incognito |
 | `Super + n` | Network menu |
@@ -176,7 +187,7 @@ Helium (used by `Super + c`) is not in the Arch repos; install it separately.
 | `scripts/help` | Rofi keybinding cheatsheet parsed from sxhkdrc |
 | `scripts/layout` | BSPWM layout engine (get/list/next/prev/set) |
 | `scripts/network` | Network manager window |
-| `scripts/power` | Rofi power menu |
+| `scripts/power` | Power menu (Quickshell popup) |
 | `scripts/raise-notification-toast` | Raise the notification toast above other windows |
 | `scripts/scratchpad` | Toggle the dropdown scratchpad terminal |
 | `scripts/scratchpad-promote` | Promote the focused window to a scratchpad slot |

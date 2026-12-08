@@ -1,16 +1,16 @@
 /* Generated from wallpaper: Naughty Dog.jpg */
 
 * {
-    bg:          #171b1c;
-    fg:          #d2c3bc;
-    accent:      #8b90d3;
-    accent-2:    #b4a0c5;
-    border:      #8b90d3;
-    urgent:      #cb8a86;
-    selected-fg: #d2c3bc;
-    entry-fg:    #b4a0c5;
-    prompt-fg:   #8b90d3;
-    header:      #b4a0c5;
+    bg:          #1a1b26;
+    fg:          #c0caf5;
+    accent:      #7aa2f7;
+    accent-2:    #bb9af7;
+    border:      #7aa2f7;
+    urgent:      #f7768e;
+    selected-fg: #c0caf5;
+    entry-fg:    #bb9af7;
+    prompt-fg:   #7aa2f7;
+    header:      #bb9af7;
 
     background-color: @bg;
 }

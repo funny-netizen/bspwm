@@ -58,8 +58,9 @@ BarModule {
         }
     }
 
-    // no text by default: just a filled block, color-coded per metric,
-    // pulses red past 90%; percentage slides out when showLabel is on
+    // no text by default: just a filled block. CPU+RAM use the primary
+    // accent and GPU+VRAM the secondary, so the four bars read as two
+    // pairs instead of four unrelated colors. Only >90% turns red.
     component UsageBar: Item {
         property real value: 0
         property color barColor: Theme.accent
@@ -123,22 +124,22 @@ BarModule {
 
         UsageBar {
             value: Sys.cpu
-            barColor: Theme.red
+            barColor: Theme.primary
             showLabel: root.showValues
         }
         UsageBar {
             value: Sys.mem
-            barColor: Theme.accent
+            barColor: Theme.primary
             showLabel: root.showValues
         }
         UsageBar {
             value: Sys.gpu
-            barColor: Theme.green
+            barColor: Theme.secondary
             showLabel: root.showValues
         }
         UsageBar {
             value: Sys.vram
-            barColor: Theme.accent
+            barColor: Theme.secondary
             showLabel: root.showValues
         }
         Sep { visible: Sys.hasBattery }

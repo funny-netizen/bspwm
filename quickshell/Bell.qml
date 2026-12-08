@@ -1,4 +1,5 @@
 import QtQuick
+import "notifications"
 
 // Do-not-disturb indicator, CapsLock-pattern: hidden while notifications
 // are live, a red bell-off pill only while DND is on — the state you must
@@ -13,13 +14,8 @@ BarModule {
 
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
-            history.visible = !history.visible
+            Notifications.historyVisible = !Notifications.historyVisible
         else
             Sys.toggleDnd()
-    }
-
-    NotifyPopup {
-        id: history
-        anchorItem: root
     }
 }

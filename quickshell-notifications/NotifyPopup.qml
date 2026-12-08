@@ -1,9 +1,11 @@
 import QtQuick
 import Quickshell
+import ".."
 
-// Recent notifications under the bell (right-click): vertical list from
-// Notifications.history — urgency stripes, hover-dismiss, clear-all. DND
-// itself stays on the bell's left click. No dunstctl / subprocess needed.
+// Recent notifications popup (super+grave, the Commands DND row, or a
+// right click on the Bell): vertical list from Notifications.history —
+// urgency stripes, hover-dismiss, clear-all. DND itself stays on the bell's
+// left click. No dunstctl / subprocess needed.
 Popout {
     id: root
 

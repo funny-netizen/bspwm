@@ -11,16 +11,22 @@ MenuWindow {
 
     // ---- geometry (popup-scale aware like every other popup) ----
     readonly property int cols: 7
-    readonly property int rows: 3
     readonly property real gap: Theme.ps(8)
-    readonly property real cellH: Theme.ps(84)
-    readonly property real searchH: Theme.ps(40)
+    readonly property real baseCellH: Theme.ps(84)
+    readonly property real searchH: Theme.ps(30)
     readonly property real screenW: Quickshell.screens.length ? Quickshell.screens[0].width : 1920
+    readonly property real screenH: Quickshell.screens.length ? Quickshell.screens[0].height : 1080
     readonly property real maxW: screenW - Theme.ps(80)
+    readonly property real maxH: screenH - Theme.ps(80)
     readonly property real cellW: Math.min(Theme.ps(128),
         (maxW - 2 * cardPadding - (cols - 1) * gap) / cols)
     cardWidth: Math.round(cols * cellW + (cols - 1) * gap + 2 * cardPadding)
-    cardHeight: Math.round(searchH + gap + rows * cellH + (rows - 1) * gap + 2 * cardPadding)
+    // 16:9 aspect ratio, width fixed, height auto-clamped to screen
+    cardHeight: Math.min(Math.round(cardWidth * 9 / 16), maxH)
+    // rows and cellH computed from cardHeight
+    readonly property real gridArea: cardHeight - 2 * cardPadding - searchH - gap
+    readonly property int rows: Math.max(1, Math.floor((gridArea + gap) / (baseCellH + gap)))
+    readonly property real cellH: Math.floor((gridArea - (rows - 1) * gap) / rows)
 
     // ---- data ----
     property string query: ""
@@ -121,7 +127,7 @@ MenuWindow {
             id: searchBar
             anchors { top: parent.top; left: parent.left; right: parent.right }
             height: root.searchH
-            radius: height / 2
+            radius: Theme.ps(9)
             color: Theme.altbg
             border.width: search.activeFocus ? Math.max(1, Theme.ps(1)) : 0
             border.color: Qt.alpha(Theme.accent, 0.7)

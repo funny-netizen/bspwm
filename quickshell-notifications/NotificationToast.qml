@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 
 // Toast stack: a small top-right X11 panel window (dunst-style), sitting
 // just under the bar. focusable: false keeps notify-send from stealing

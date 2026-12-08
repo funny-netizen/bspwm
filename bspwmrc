@@ -86,6 +86,10 @@ bspc rule -a librewolf desktop='^2' follow=on
 bspc rule -a Helium desktop='^2' follow=on
 bspc rule -a kitty desktop='^1' follow=on
 
+# Quickshell app launcher / power menu — managed (not override-redirect) so
+# bspwm focuses them on map and typing reaches the launcher's search field
+bspc rule -a '*:*:QuickshellMenu' state=floating layer=above border=off focus=on center=on
+
 xsetroot -cursor_name left_ptr &
 
 # Restart-safe launches: kill prior instance, wait for it to actually die,
@@ -104,7 +108,7 @@ pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
     /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
 #respawn lxpolkit
 # Notifications are served by Quickshell's NotificationServer (see
-# quickshell/Notifications.qml). Dunst's unit is D-Bus activatable, so a
+# quickshell-notifications/Notifications.qml). Dunst's unit is D-Bus activatable, so a
 # notify-send during a quickshell restart would otherwise start dunst and
 # steal org.freedesktop.Notifications. Stop and mask it before launching
 # the bar; unmask with `systemctl --user unmask dunst.service` if wanted.

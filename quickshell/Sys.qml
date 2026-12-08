@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "notifications"
 
 // Lightweight system metrics: cpu/mem/disk on a 3s tick, network on 10s.
 Singleton {

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "notifications"
 
 // Command menu: quick actions that have NO other bar surface — power
 // profile, keep-awake, mic mute, night light, bluetooth power, brightness
@@ -262,10 +263,21 @@ BarModule {
         }
     }
 
-    // history home while the Bell is hidden (it only shows during DND)
+    // single history popup, anchored to this always-visible module: the Bell
+    // is hidden unless DND is on, so it can't be the shared anchor
     NotifyPopup {
         id: notifHistory
         anchorItem: root
+
+        Connections {
+            target: Notifications
+            function onHistoryVisibleChanged() {
+                notifHistory.visible = Notifications.historyVisible
+            }
+        }
+        onVisibleChanged: {
+            if (!visible) Notifications.historyVisible = false
+        }
     }
 
     Popout {
@@ -368,7 +380,7 @@ BarModule {
                     { icon: "󰑓", label: "Restart bar",
                       run: () => Quickshell.execDetached([Theme.configDir + "/scripts/bar", "restart"]) },
                     { icon: "󰐥", label: "Power menu",
-                      run: () => Quickshell.execDetached([Theme.configDir + "/scripts/power"]) }
+                      run: () => Wm.openPowerMenu() }
                 ]
                 CommandRow {}
             }

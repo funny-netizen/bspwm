@@ -134,12 +134,14 @@ Singleton {
     function setLayout(name) { Quickshell.execDetached([Theme.configDir + "/scripts/layout", "set", name]) }
     function cycleLayout(dir) { Quickshell.execDetached([Theme.configDir + "/scripts/layout", dir > 0 ? "prev" : "next"]) }
 
+    // App launcher / power menu live in quickshell-menu/ inside this same
+    // process; IPC reaches the single instances created by shell.qml
     function openLauncher() {
-        Quickshell.execDetached(["rofi", "-show", "drun", "-modi", "drun",
-            "-line-padding", "4", "-hide-scrollbar", "-show-icons",
-            "-theme", Theme.configDir + "/rofi/config.rasi"])
+        Quickshell.execDetached(["qs", "-p", Theme.configDir + "/quickshell",
+            "ipc", "call", "applauncher", "toggle"])
     }
     function openPowerMenu() {
-        Quickshell.execDetached([Theme.configDir + "/scripts/power"])
+        Quickshell.execDetached(["qs", "-p", Theme.configDir + "/quickshell",
+            "ipc", "call", "powermenu", "toggle"])
     }
 }

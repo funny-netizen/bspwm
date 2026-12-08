@@ -20,12 +20,17 @@ dirs should show only the files listed as WM-specific.
 
 **Shared verbatim (do not fork per WM):**
 `Theme.qml` `BarModule.qml` `Popout.qml` `WallpaperPicker.qml`
-`Weather.qml` `NotifyPopup.qml` `Network.qml` `CalendarPopup.qml`
+`Weather.qml` `Network.qml` `CalendarPopup.qml`
 `Clock.qml` `Media.qml` `Metrics.qml` `Volume.qml` `VolumePopup.qml` `Tray.qml` `Bell.qml`
 `CapsLock.qml` `Screenshot.qml` `PowerButton.qml` `Launcher.qml` `Title.qml`
 `Sys.qml` `TweakSlider.qml` `Commands.qml` `MicMute.qml` `MediaPopup.qml`
 `Updates.qml` — plus `scripts/wallpaper-theme` (all but its WM tail),
-`scripts/network`, `scripts/bar`, and the `quickshell-network/` app.
+`scripts/network`, `scripts/bar`, the `quickshell-network/` app, the
+notification trio (`Notifications.qml`, `NotificationToast.qml`,
+`NotifyPopup.qml`) in `quickshell-notifications/`, and the launcher/power
+menu (`MenuWindow.qml`, `AppLauncher*.qml`, `PowerMenu*.qml`) in
+`quickshell-menu/` — the menu window rule in `bspwmrc` is the only
+WM-specific part.
 (`Commands.qml` and `Updates.qml` are shared with dwm-setup too, differing
 only in the terminal they spawn — `kitty` here, `st` there.)
 
@@ -47,7 +52,8 @@ only in the terminal they spawn — `kitty` here, `st` there.)
   primary, secondary, alert, disabled, border) — Theme.qml's watch target.
 - `wallpaper-theme <image> <8 semantic> <16 ansi>` argument order.
 - IPC targets: `wallpapers` (toggle/random/set), `tweaks` (toggle),
-  `commands` (toggle), `wm` (refreshLayout, bspwm only).
+  `commands` (toggle), `applauncher` (toggle/open/close/count), `powermenu`
+  (toggle/open/close), `wm` (refreshLayout, bspwm only).
 - Script names in `scripts/`: wallpaper-theme, network, bar, layout.
 - Bar-tweaks state file names: `bar-height` and `bar-scale` in the WM
   config dir (Theme.qml's watch targets, plain integers/floats).
@@ -79,11 +85,15 @@ back to the old padded ANSI table. Presets only recolor the current wallpaper
 `Flickable` (`preventStealing` plus a scroll lock), so the popup box stays put
 even if the pointer wobbles vertically.
 
-Notifications are served by `Notifications.qml` via Quickshell's native
-`NotificationServer` — `notify-send` still works, but history, DND and the
-top-right toast (`NotificationToast.qml`) live in the bar process and use the
-same `Theme.qml` colors, so both the WallpaperPicker and the ColorPicker
-re-color them live. `super+grave` toggles the history popup.
+Notifications are served by `quickshell-notifications/Notifications.qml` via
+Quickshell's native `NotificationServer` — `notify-send` still works, but
+history, DND and the top-right toast (`NotificationToast.qml`) live in the
+bar process and use the same `Theme.qml` colors, so both the WallpaperPicker
+and the ColorPicker re-color them live. The module is reached through the
+`quickshell/notifications` symlink because Quickshell only imports QML from
+inside its `-p` root. `super+grave` toggles the history popup, which is
+anchored to the always-visible Commands module (the Bell only exists during
+DND).
 
 bspwm stacks managed clients above dock windows, so `aboveWindows: true`
 alone can leave the toast behind a window mapped later. The toast re-raises
@@ -92,11 +102,26 @@ or focus changes. `bspwmrc` also stops/masks the D-Bus-activatable
 `dunst.service` so a `notify-send` during a bar restart cannot steal
 `org.freedesktop.Notifications` back.
 
+The app launcher and power menu (`quickshell-menu/`) replace the rofi
+launcher and `scripts/power`'s dmenu flow. Both are **managed
+`FloatingWindow`s**, not `Popout`s: Quickshell's `PopupWindow` is an
+unmanaged X11 window, so bspwm never routes keyboard focus to it and the
+launcher's search field could not be typed into. A managed window is focused
+when it maps, so each menu creates its window only while open (`Loader` in
+`AppLauncher.qml`/`PowerMenu.qml`) — every open is a fresh map that gets
+focus, and closing returns focus to the previous window. `bspwmrc` pins
+windows titled `QuickshellMenu` floating, above and borderless. The launcher
+filters `DesktopEntries` and launches terminal apps through `kitty -e`; the
+power menu is keyboard-driven (←/→ select, Enter opens the confirmation
+page and then activates Yes/No, Esc backs out) as well as clickable. IPC:
+`applauncher toggle|open|close|count`, `powermenu toggle|open|close`. No lock
+button is shown because no screen locker is installed.
+
 ## Controls
 
 | Module   | Left click        | Right click   | Middle       | Scroll          |
 |----------|-------------------|---------------|--------------|-----------------|
-| Launcher | rofi drun         | wallpaper picker | random wallpaper | —         |
+| Launcher | app launcher      | wallpaper picker | random wallpaper | —         |
 | Desktop  | focus             | —             | send window  | cycle occupied  |
 | Layout   | layout + tweaks panel | —         | —            | cycle layouts   |
 | (empty bar) | —              | layout + tweaks panel | —    | —               |
@@ -113,9 +138,9 @@ or focus changes. `bspwmrc` also stops/masks the D-Bus-activatable
 | Screenshot | flameshot gui   | —             | —            | —               |
 | Commands | command menu popup | —            | —            | —               |
 
-Keybindings: `super+shift+t` wallpaper picker · `super+n` network app ·
-`super+t` cycle layouts · `super+shift+m` command menu · `super+grave`
-notification history · `super+ctrl+r`
+Keybindings: `super+d` app launcher · `super+shift+t` wallpaper picker ·
+`super+n` network app · `super+t` cycle layouts · `super+shift+m` command
+menu · `super+grave` notification history · `super+ctrl+r`
 restart the bar.
 
 The command menu (󰘳, right end of the bar) is the quick-settings panel:
@@ -128,8 +153,8 @@ the silenced state stays glanceable), and a pomodoro (countdown + drain
 bar show on the 󰘳 pill itself; right-click cycles 15/25/45/60 presets,
 scroll nudges ±5 min, idle only). Below: brightness slider (laptops with
 a backlight only), then launcher rows — pacman updates, keybind help, bar
-restart, and the rofi power menu (which replaced the old PowerButton
-module — the file stays for other ports). Stateful glanceable modules
+restart, and the power menu (the old PowerButton module file stays for
+other ports). Stateful glanceable modules
 (volume, network, DND, media) never move in here. IPC: `commands toggle`.
 
 Bar tweaks: the layout button's Desktop section (also reached by
@@ -158,7 +183,8 @@ three hub concepts (card, side panel, expanding deck) were built and
 retired; every control lives in its module's obvious place. Anything
 needing keyboard input (wifi passwords) is a floating window with its own
 qs instance, not a popup. All popups share `Popout.qml` (card chrome +
-click-outside/Escape close) — never hand-roll popup chrome. Battery joins
+click-outside/Escape close) — never hand-roll popup chrome; the centered
+keyboard menus share `MenuWindow.qml` for the same reason. Battery joins
 the flat metrics on laptops. VPN state (vpn/wireguard/tun) shows as a
 green shield on the network module; the network app can toggle saved VPN
 profiles (NM-managed vpn/wireguard only — externally managed tunnels

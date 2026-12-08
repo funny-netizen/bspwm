@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 
-# Simple script to handle a DIY shutdown menu with rofi.
-#
-# Requirements:
-# - rofi
-# - systemd (can be replaced for other init systems if needed)
+# Power menu entry point kept for sxhkd / external callers. The menu itself
+# is quickshell-menu/PowerMenu.qml inside the bar's quickshell process — no
+# rofi, no separate window.
 
-ROFI_THEME="$HOME/.config/bspwm/rofi/power.rasi"
-
-chosen=$(printf '%s\n' "[Cancel]" "Logout" "Shutdown" "Reboot" | \
-    rofi -dmenu -i -p "Power Menu" -line-padding 4 -hide-scrollbar -theme "$ROFI_THEME")
-
-case "$chosen" in
-    Logout)   bspc quit ;;
-    Shutdown) systemctl poweroff ;;
-    Reboot)   systemctl reboot ;;
-    *)        exit 0 ;;  # [Cancel] or empty (Escape)
-esac
+exec qs -p "$HOME/.config/bspwm/quickshell" ipc call powermenu toggle
