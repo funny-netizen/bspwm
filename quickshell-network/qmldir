@@ -1,1 +1,6 @@
 singleton Theme Theme.qml
+Backend Backend.qml
+Toggle Toggle.qml
+ActionButton ActionButton.qml
+RowItem RowItem.qml
+SectionLabel SectionLabel.qml

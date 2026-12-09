@@ -9,8 +9,18 @@ P="$(dirname "$(dirname "$(readlink -f "$0")")")/quickshell-network"
 if pgrep -f "qs -p $P" >/dev/null 2>&1; then
     qs -p "$P" kill
 else
-    # one-shot rule: float + center the window (quickshell sets no WM_CLASS,
-    # but bspwm can match the window title as the rule's third field)
-    bspc rule -a '*:*:Network' -o state=floating center=on rectangle=430x560+0+0
+    # one-shot rule: float below the bar, right-aligned like the Commands
+    # popup (quickshell sets no WM_CLASS, but bspwm can match the window
+    # title as the rule's third field). Skipped entirely on other window
+    # managers or when bspwm isn't running.
+    if command -v bspc >/dev/null 2>&1 && bspc query -M >/dev/null 2>&1; then
+        W=430; H=560
+        SW=$(xrandr --query 2>/dev/null |
+             awk '/ connected/ {split($4,a,"x"); print a[1]; exit}')
+        [ -n "$SW" ] || SW=1920
+        X=$((SW - W - 18))
+        bspc rule -a '*:*:Network' -o state=floating center=off \
+            rectangle=${W}x${H}+${X}+76 || true
+    fi
     exec qs -p "$P" -d -n
 fi
