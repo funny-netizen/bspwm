@@ -16,7 +16,7 @@ else
     if command -v bspc >/dev/null 2>&1 && bspc query -M >/dev/null 2>&1; then
         W=430; H=560
         SW=$(xrandr --query 2>/dev/null |
-             awk '/ connected/ {split($4,a,"x"); print a[1]; exit}')
+             awk '/ connected/ {split($3,a,"x"); print a[1]; exit}')
         [ -n "$SW" ] || SW=1920
         X=$((SW - W - 18))
         bspc rule -a '*:*:Network' -o state=floating center=off \
