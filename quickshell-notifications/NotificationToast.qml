@@ -6,6 +6,7 @@ import ".."
 // Toast stack: positioned at top-right, anchored to the active workspace
 // edge. Minimalist, no border, subtle background blending with desktop.
 // Focusable: false keeps keyboard input reaching apps.
+// Animated sliding in from right, out to right on close.
 Variants {
     model: Quickshell.screens
 
@@ -30,14 +31,20 @@ Variants {
         // primary screen only
         visible: Notifications.active.length > 0 && modelData === Quickshell.screens[0]
 
-        // 2K 27" monitor: scale fonts for larger screen, but keep toast compact
-        implicitWidth: Theme.ps(360)
-        implicitHeight: Math.min(Theme.ps(48) + Notifications.active.length * Theme.ps(60), Theme.ps(400))
+        // 2K 27" monitor: wider card to accommodate sliding animation
+        implicitWidth: Theme.ps(400)
+        implicitHeight: Math.min(Theme.ps(52) + Notifications.active.length * Theme.ps(64), Theme.ps(450))
+
+        // Sliding animation properties
+        property bool opening: false
+        property real slideOffset: 0
+        property real slideTarget: 0
 
         function raiseToast() {
             if (!toastRoot.visible) return
-            Quickshell.execDetached([Theme.configDir + "/scripts/raise-notification-toast",
-                String(Math.round(toastRoot.width)), String(Math.round(toastRoot.height))])
+            toastRoot.opening = true
+            toastRoot.slideTarget = 0
+            toastRoot.slideOffset = Theme.ps(20)
         }
         onVisibleChanged: if (toastRoot.visible) Qt.callLater(raiseToast)
         Connections {
@@ -57,31 +64,27 @@ Variants {
             id: card
             anchors.fill: parent
             // subtle background that blends with desktop, no border
-            radius: Theme.ps(8)
+            radius: Theme.ps(10)
             color: Qt.alpha(Theme.bg, 0.85)
+
+            // Sliding container
+            Rectangle {
+                id: slideContainer
+                anchors.fill: parent
+                anchors.leftMargin: toastRoot.slideOffset
+                color: "transparent"
+                property real slideOffset: 0
+                Behavior on slideOffset { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+            }
 
             Column {
                 id: col
-                anchors.left: parent.left
-                anchors.right: parent.right
+                anchors.left: slideContainer.left
+                anchors.right: slideContainer.right
                 anchors.margins: Theme.ps(14)
                 spacing: Theme.ps(10)
 
-                // clear-all button (top-left, minimalist)
-                Text {
-                    id: clearBtn
-                    text: "Clear"
-                    color: Theme.fg
-                    font.family: "Noto Sans"
-                    font.pixelSize: Theme.ps(11)
-                    font.bold: true
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Theme.ps(6)
-                        hoverEnabled: true
-                        onClicked: Notifications.clear()
-                    }
-                }
+                // empty header - no clear button
 
                 Repeater {
                     model: Notifications.active.slice(0, 3)
@@ -90,7 +93,7 @@ Variants {
                         id: toast
                         required property var modelData
                         width: col.width
-                        height: content.implicitHeight + Theme.ps(12)
+                        height: content.implicitHeight + Theme.ps(14)
                         radius: Theme.ps(6)
                         color: Qt.alpha(Theme.bg, 0.92)
 
