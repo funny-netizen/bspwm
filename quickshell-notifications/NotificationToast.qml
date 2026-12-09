@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Io
 import ".."
 
-// Toast stack: positioned at bottom-right, aligned with window area (not
-// under the bar). Minimalist, no border, subtle background blending with
-// desktop. Focusable: false keeps keyboard input reaching apps.
+// Toast stack: positioned at top-right, anchored to the active workspace
+// edge. Minimalist, no border, subtle background blending with desktop.
+// Focusable: false keeps keyboard input reaching apps.
 Variants {
     model: Quickshell.screens
 
@@ -15,11 +15,11 @@ Variants {
         screen: modelData
 
         anchors {
-            bottom: true
+            top: true
             right: true
         }
         margins {
-            bottom: Theme.ps(16)
+            top: Theme.ps(16)
             right: Theme.ps(16)
         }
         aboveWindows: true
