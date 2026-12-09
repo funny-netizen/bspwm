@@ -39,17 +39,16 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── bspwmrc              # BSPWM startup script
 ├── sxhkd/
 │   └── sxhkdrc         # Hotkey daemon
-├── quickshell/         # Qt-based bar and popups
-│   ├── shell.qml       # Main entry
-│   ├── Theme.qml       # Colors and scaling rules
+├── quickshell/                # Qt-based bar and popups
+│   ├── shell.qml              # Main entry
+│   ├── Theme.qml              # Colors and scaling rules
+│   ├── menu -> ../quickshell-menu          # import link
+│   ├── help -> ../quickshell-help          # import link
 │   ├── notifications -> ../quickshell-notifications  # import link
-│   ├── qmldir          # QML module declarations
-│   └── *.qml           # Bar modules and popups
-├── quickshell-notifications/  # Dunst replacement (own QML module)
-│   ├── Notifications.qml      # D-Bus notification server + history + DND
-│   ├── NotificationToast.qml  # Top-right toast stack
-│   ├── NotifyPopup.qml        # Notification history popup
-│   └── qmldir                 # QML module declarations
+│   ├── WeatherSettings.qml    # IPC + open-on-demand loader
+│   ├── WeatherSettingsWindow.qml  # Location + unit picker (no rofi)
+│   ├── qmldir                 # QML module declarations
+│   └── *.qml                  # Bar modules and popups
 ├── quickshell-menu/           # App launcher + power menu (own QML module)
 │   ├── MenuWindow.qml         # Shared centered-window chrome
 │   ├── AppLauncher.qml        # IPC + open-on-demand loader
@@ -57,8 +56,16 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 │   ├── PowerMenu.qml          # IPC + open-on-demand loader
 │   ├── PowerMenuWindow.qml    # Actions + confirmation
 │   └── qmldir                 # QML module declarations
+├── quickshell-help/           # Keybinding cheatsheet (own module, no bar tie)
+│   ├── Help.qml               # IPC + open-on-demand loader
+│   ├── HelpWindow.qml         # sxhkdrc parser + filterable list
+│   └── qmldir
+├── quickshell-notifications/  # D-Bus notification server + toast stack
+│   ├── Notifications.qml      # Server + history + DND
+│   ├── NotificationToast.qml  # Top-right toast stack
+│   ├── NotifyPopup.qml        # Notification history popup
+│   └── qmldir
 ├── scripts/            # Helper scripts
-├── rofi/               # Script menus (help, weather)
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
 ├── colors.ini          # Shared wallpaper-generated palette
@@ -66,8 +73,8 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── bar-height          # Bar height (px)
 ├── bar-scale           # Bar scale multiplier
 ├── popup-scale         # Popup scale multiplier (default: 1.5)
-├── weather-location    # Weather location: city, ZIP, or airport code
-└── weather-units       # Weather units (f/c; absent = locale default)
+├── weather-location    # City / ZIP / airport code (absent = auto by IP)
+└── weather-units       # auto/c/r/f/k (absent = locale default)
 ```
 
 ### Wallpaper Location
@@ -110,10 +117,10 @@ echo "Cleveland" > ~/.config/bspwm/weather-location
 
 Leave the file absent or empty to auto-detect the location by IP. Units live in `weather-units`:
 ```bash
-echo "f" > ~/.config/bspwm/weather-units   # "f" or "c"; absent = locale default
+echo "f" > ~/.config/bspwm/weather-units   # auto | c | r | f | k; absent = locale default
 ```
 
-Or run `scripts/weather` directly.
+`auto` follows the region (imperial → °F/mph, metric → °C/km/h); `r` is Réaumur and `k` is Kelvin. The easiest way to set both is to right-click the weather item on the bar (or run `qs -p ~/.config/bspwm/quickshell ipc call weather-settings toggle`) — this opens the Quickshell picker that replaced the old rofi script.
 
 ## 🚀 Installation
 
@@ -123,10 +130,9 @@ sudo pacman -S \
     bspwm \
     sxhkd \
     quickshell \
-    rofi \
     kitty \
     picom \
-    feh \
+    xwallpaper \
     polkit \
     mate-polkit \
     pamixer \
@@ -183,7 +189,7 @@ Helium (used by `Super + c`) is not in the Arch repos; install it separately.
 |--------|-------------|
 | `scripts/bar` | Start/stop/restart quickshell bar |
 | `scripts/changevolume` | Volume up/down/mute with notification (5% steps, 100% cap) |
-| `scripts/help` | Rofi keybinding cheatsheet parsed from sxhkdrc |
+| `quickshell-help/Help.qml` | Quickshell keybinding cheatsheet (IPC `help toggle`) |
 | `scripts/layout` | BSPWM layout engine (get/list/next/prev/set) |
 | `scripts/network` | Network manager window |
 | `scripts/power` | Power menu (Quickshell popup) |
@@ -191,8 +197,7 @@ Helium (used by `Super + c`) is not in the Arch repos; install it separately.
 | `scripts/scratchpad` | Toggle the dropdown scratchpad terminal |
 | `scripts/scratchpad-promote` | Promote the focused window to a scratchpad slot |
 | `scripts/wallpaper-theme` | Apply wallpaper and regenerate the theme palette |
-| `scripts/weather` | Set weather location and units |
-
+| `quickshell/WeatherSettings.qml` | Set weather location and units (IPC `weather-settings toggle`) |
 ## 📝 Notes
 
 - **Git repository**: Yes - All changes are tracked

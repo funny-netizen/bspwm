@@ -50,27 +50,7 @@ EOF
 # apply borders now as well as on the bspc wm -r at the end
 sh "$CONFIG_DIR/colors.sh" 2>/dev/null || true
 
-# 3. Rofi.
-cat > "$CONFIG_DIR/rofi/colors.rasi" <<EOF
-/* Generated from wallpaper: $(basename "$IMG") */
-
-* {
-    bg:          $BG;
-    fg:          $FG;
-    accent:      $PRIMARY;
-    accent-2:    $SECONDARY;
-    border:      $PRIMARY;
-    urgent:      $ALERT;
-    selected-fg: $FG;
-    entry-fg:    $SECONDARY;
-    prompt-fg:   $PRIMARY;
-    header:      $SECONDARY;
-
-    background-color: @bg;
-}
-EOF
-
-# 4. Kitty — session-local config dir (KITTY_CONFIG_DIRECTORY); SIGUSR1
+# 3. Kitty — session-local config dir (KITTY_CONFIG_DIRECTORY); SIGUSR1
 #    reloads running instances. ~/.config/kitty is left alone.
 if mkdir -p "$CONFIG_DIR/kitty"; then
     cat > "$CONFIG_DIR/kitty/current-theme.conf" <<EOF
@@ -134,17 +114,15 @@ EOF
     pkill -USR1 -x kitty 2>/dev/null || true
 fi
 
-# 5. Wallpaper now + persisted into bspwmrc so it survives restarts, and
-#    remembered so the theme lab can re-apply it after tuning changes.
-#    Written as a literal $HOME path — an expanded one bakes this user's
-#    home into bspwmrc, which breaks for everyone else if the file is
-#    ever synced back into the setup repo.
-feh --bg-fill "$IMG"
-sed -i "s|feh --bg-fill.*|feh --bg-fill \"\$HOME${CONFIG_DIR#"$HOME"}/wallpaper/$(basename "$IMG")\" \&|" "$CONFIG_DIR/bspwmrc"
+# 4. Wallpaper now, with the path kept in a cache file. bspwmrc re-applies
+#    it at every login; ColorPicker reuses it for its preview too. Keeping
+#    the path in a file (instead of baking it into bspwmrc) avoids writing
+#    this user's home directory into a file shared with the setup repo.
+xwallpaper --zoom "$IMG"
 mkdir -p "$HOME/.cache/bspwm"
 echo "$IMG" > "$HOME/.cache/bspwm/current_wallpaper"
 
-# 6. Reload — re-execs bspwmrc: sources colors.sh for bspwm borders.
+# 5. Reload — re-execs bspwmrc: sources colors.sh for bspwm borders.
 #    quickshell survives (-n) and re-themes via colors.ini; its
 #    NotificationServer toast colors follow the same Theme.qml palette.
 bspc wm -r
