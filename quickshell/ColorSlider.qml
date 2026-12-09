@@ -10,6 +10,8 @@ Item {
     property real to: 1
     property real value: 0
     property string displayText: ""
+    // Amount changed per mouse-wheel notch (for example 3° hue or 2% S/L).
+    property real wheelStep: 0.02
 
     // value label sits to the right; it is not part of the draggable track
     readonly property real labelSpace: Theme.ps(52)
@@ -60,12 +62,19 @@ Item {
         anchors.bottom: parent.bottom
         width: slider.trackWidth
         preventStealing: true
+        hoverEnabled: true
+
+        function setValue(v) {
+            const next = Math.max(slider.from, Math.min(slider.to, v))
+            if (next !== slider.value)
+                slider.changed(next)
+            // Do not assign slider.value here: the parent owns that binding.
+            // Its update keeps reset clicks and slider input in sync.
+        }
 
         function apply(x) {
             const t = Math.max(0, Math.min(1, x / slider.trackWidth))
-            const v = slider.from + t * (slider.to - slider.from)
-            slider.value = v
-            slider.changed(v)
+            setValue(slider.from + t * (slider.to - slider.from))
         }
 
         onPressed: {
@@ -76,6 +85,13 @@ Item {
             apply(mouseX)
         }
         onPositionChanged: if (sliderMa.pressed) apply(mouseX)
+        onWheel: wheel => {
+            const delta = wheel.angleDelta.y !== 0
+                ? wheel.angleDelta.y / 120 : wheel.pixelDelta.y / 40
+            if (delta !== 0)
+                setValue(slider.value + delta * slider.wheelStep)
+            wheel.accepted = true
+        }
         onReleased: {
             if (slider.dragging) {
                 slider.dragging = false

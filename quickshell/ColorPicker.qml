@@ -10,12 +10,22 @@ import "palettes.js" as Palettes
 Popout {
     id: root
 
-    cardWidth: Theme.ps(500)
-    cardHeight: Theme.ps(680)
+    // Keep the picker comfortable at larger popup scales and clamp it to the
+    // screen area below its bar anchor. The editor content remains scrollable.
+    readonly property real screenWidth: Quickshell.screens.length
+        ? Quickshell.screens[0].width : 1920
+    readonly property real screenHeight: Quickshell.screens.length
+        ? Quickshell.screens[0].height : 1080
+    readonly property real availableHeight: Math.max(Theme.ps(280),
+        screenHeight - (anchorItem
+            ? anchorItem.mapToGlobal(0, 0).y + anchorItem.height
+            : Theme.ps(24)) - Theme.ps(16))
+    cardWidth: Math.min(Theme.ps(460), screenWidth - Theme.ps(24))
+    cardHeight: Math.min(Theme.ps(620), availableHeight)
 
     property string wallpaperPath: ""
 
-    // Default to the active theme palette (Theme.qml reads polybar/colors.ini)
+    // Default to the active theme palette (Theme.qml reads colors.ini)
     // bg, altbg, fg, border, primary, secondary, alert, disabled
     property var basePalette: [
         Theme.bg, Theme.altbg, Theme.fg, Theme.border,
@@ -107,8 +117,14 @@ Popout {
         return hslToHex(hues[i], sats[i], lights[i])
     }
 
-    // depend on all three arrays so the swatches update live
+    // Depend on all three adjustment arrays so each color tile updates live.
     property var palette: basePalette.map(function(c, i) { return paletteColor(i) })
+
+    function contrastingText(i) {
+        const n = parseInt(String(palette[i]).replace("#", "").slice(0, 6), 16)
+        const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+        return (r * 299 + g * 587 + b * 114) / 1000 > 145 ? Theme.bg : Theme.fg
+    }
 
     function setAdjust(which, i, v) {
         const next = which === "h" ? hues.slice()
@@ -253,55 +269,103 @@ Popout {
             width: parent.width
             spacing: Theme.ps(10)
 
-            // --- preview ---
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Theme.ps(200)
+            // --- header: wallpaper preview on the left, save on the right ---
+            Item {
+                id: header
+                width: parent.width
                 height: Theme.ps(110)
-                radius: Theme.ps(5)
-                color: Theme.altbg
-                clip: true
 
-                Image {
-                    anchors.fill: parent
-                    source: root.wallpaperPath ? "file://" + root.wallpaperPath : ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
+                Rectangle {
+                    id: wallpaperPreview
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    width: Math.max(Theme.ps(80), Math.min(Theme.ps(200),
+                        parent.width - saveBtn.width - Theme.ps(8)))
+                    height: Theme.ps(110)
+                    radius: Theme.ps(5)
+                    color: Theme.altbg
+                    clip: true
+
+                    Image {
+                        anchors.fill: parent
+                        source: root.wallpaperPath ? "file://" + root.wallpaperPath : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+
+                    Text {
+                        anchors.fill: parent
+                        visible: !root.wallpaperPath
+                        text: "No wallpaper loaded"
+                        font.pixelSize: Theme.ps(12)
+                        font.family: Theme.fontFamily
+                        color: Qt.alpha(Theme.fg, 0.6)
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
                 }
 
-                Text {
-                    anchors.fill: parent
-                    visible: !root.wallpaperPath
-                    text: "No wallpaper loaded"
-                    font.pixelSize: Theme.ps(12)
-                    font.family: Theme.fontFamily
-                    color: Qt.alpha(Theme.fg, 0.6)
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                Rectangle {
+                    id: saveBtn
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.ps(12)
+                    width: Math.min(Theme.ps(180), parent.width * 0.44)
+                    height: Theme.ps(42)
+                    radius: Theme.ps(5)
+                    color: saveMa.containsMouse ? Qt.alpha(Theme.accent, 0.85) : Theme.accent
+
+                    Text {
+                        anchors.fill: parent
+                        text: "Save Palette"
+                        font.pixelSize: Theme.ps(13)
+                        font.family: Theme.fontFamily
+                        color: Theme.bg
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    MouseArea {
+                        id: saveMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: root.savePalette()
+                    }
                 }
-            }
 
-            // --- palette swatches ---
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.ps(5)
+                Rectangle {
+                    id: paletteBtn
+                    anchors.top: saveBtn.bottom
+                    anchors.topMargin: Theme.ps(8)
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.ps(12)
+                    width: saveBtn.width
+                    height: Theme.ps(42)
+                    radius: Theme.ps(5)
+                    color: palettesMa.containsMouse ? Qt.alpha(Theme.fg, 0.16)
+                                                    : Qt.alpha(Theme.fg, 0.08)
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.accent, 0.5)
 
-                Repeater {
-                    model: 8
-                    delegate: Rectangle {
-                        width: Theme.ps(52)
-                        height: Theme.ps(36)
-                        radius: Theme.ps(4)
-                        color: root.palette[index]
+                    Text {
+                        anchors.fill: parent
+                        text: "Select Palettes"
+                        font.pixelSize: Theme.ps(12)
+                        font.family: Theme.fontFamily
+                        color: Theme.fg
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
 
-                        Text {
-                            anchors.fill: parent
-                            text: root.names[index]
-                            font.pixelSize: Theme.ps(10)
-                            font.family: Theme.fontFamily
-                            color: Theme.fg
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
+                    MouseArea {
+                        id: palettesMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: {
+                            if (!root.palettePicker) return
+                            const picker = root.palettePicker
+                            root.visible = false
+                            Qt.callLater(function() { picker.open() })
                         }
                     }
                 }
@@ -316,15 +380,41 @@ Popout {
 
                     Row {
                         anchors.fill: parent
+                        anchors.rightMargin: Theme.ps(12)
                         spacing: Theme.ps(8)
 
-                        Text {
+                        Rectangle {
                             width: Theme.ps(100)
+                            height: Theme.ps(44)
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.names[index]
-                            font.pixelSize: Theme.ps(12)
-                            font.family: Theme.fontFamily
-                            color: Theme.fg
+                            radius: Theme.ps(4)
+                            color: root.palette[index]
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.fg, 0.2)
+
+                            Column {
+                                anchors.fill: parent
+                                anchors.margins: Theme.ps(3)
+                                spacing: Theme.ps(1)
+
+                                Text {
+                                    width: parent.width
+                                    text: root.names[index]
+                                    font.pixelSize: Theme.ps(11)
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                    color: root.contrastingText(index)
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: root.palette[index].toUpperCase()
+                                    font.pixelSize: Theme.ps(8)
+                                    font.family: Theme.fontFamily
+                                    color: root.contrastingText(index)
+                                    horizontalAlignment: Text.AlignHCenter
+                                }
+                            }
                         }
 
                         Column {
@@ -333,6 +423,7 @@ Popout {
 
                             ColorSlider {
                                 from: 0; to: 360
+                                wheelStep: 3
                                 value: root.hues[index]
                                 displayText: "H " + Math.round(root.hues[index])
                                 onChanged: function(v) { root.setAdjust("h", index, v) }
@@ -384,72 +475,6 @@ Popout {
                 }
             }
 
-            // --- actions: Save Palette + separate palette drop-down ---
-            Row {
-                id: actionRow
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Theme.ps(180) + Theme.ps(150) + Theme.ps(8)
-                height: Theme.ps(42)
-                spacing: Theme.ps(8)
-
-                Rectangle {
-                    id: saveBtn
-                    width: Theme.ps(180)
-                    height: parent.height
-                    radius: Theme.ps(5)
-                    color: saveMa.containsMouse ? Qt.alpha(Theme.accent, 0.85) : Theme.accent
-
-                    Text {
-                        anchors.fill: parent
-                        text: "Save Palette"
-                        font.pixelSize: Theme.ps(13)
-                        font.family: Theme.fontFamily
-                        color: Theme.bg
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    MouseArea {
-                        id: saveMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: root.savePalette()
-                    }
-                }
-
-                Rectangle {
-                    id: paletteBtn
-                    width: Theme.ps(150)
-                    height: parent.height
-                    radius: Theme.ps(5)
-                    color: palettesMa.containsMouse ? Qt.alpha(Theme.fg, 0.16)
-                                                    : Qt.alpha(Theme.fg, 0.08)
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.accent, 0.5)
-
-                    Text {
-                        anchors.fill: parent
-                        text: "Select Palettes"
-                        font.pixelSize: Theme.ps(12)
-                        font.family: Theme.fontFamily
-                        color: Theme.fg
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
-
-                    MouseArea {
-                        id: palettesMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: {
-                            if (!root.palettePicker) return
-                            const picker = root.palettePicker
-                            root.visible = false
-                            Qt.callLater(function() { picker.open() })
-                        }
-                    }
-                }
-            }
         }
     }
 

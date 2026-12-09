@@ -1,6 +1,6 @@
 import QtQuick
 
-// Caps-lock warning, ported from the polybar setup: hidden until caps is on,
+// Caps-lock warning: hidden until caps is on,
 // then an alert-colored pill.
 BarModule {
     visible: Sys.capsOn

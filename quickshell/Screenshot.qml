@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-// Flameshot launcher, same as the polybar setup.
+// Flameshot launcher.
 BarModule {
     icon: "󰻛"
     iconColor: Theme.magenta

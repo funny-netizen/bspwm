@@ -43,7 +43,9 @@ BarModule {
         anchors.verticalCenter: parent.verticalCenter
         implicitWidth: root.dateVisible ? dateText.implicitWidth : 0
         implicitHeight: dateText.implicitHeight
-        Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
+        Behavior on implicitWidth {
+            NumberAnimation { duration: 300; easing.type: Easing.InOutCubic }
+        }
 
         Text {
             id: dateText
@@ -51,6 +53,10 @@ BarModule {
             color: Theme.fg
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
+            opacity: root.dateVisible ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
         }
     }
 }

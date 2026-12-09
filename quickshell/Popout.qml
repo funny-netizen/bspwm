@@ -19,6 +19,8 @@ PopupWindow {
     property Item anchorItem
     property real cardWidth: 300
     property real cardHeight: 300
+    property int cardBorderWidth: 1
+    property color cardBorderColor: Qt.alpha(Theme.accent, 0.4)
     // shared popup rule: even the chrome scales via Theme.ps()
     readonly property real cardPadding: Theme.ps(10)
     // right-edge panel mode (control center) instead of centered-under-anchor
@@ -95,8 +97,8 @@ PopupWindow {
         height: root.cardHeight
         radius: Theme.ps(9)
         color: Theme.bg
-        border.width: 1
-        border.color: Qt.alpha(Theme.accent, 0.4)
+        border.width: root.cardBorderWidth
+        border.color: root.cardBorderColor
 
         Behavior on color { ColorAnimation { duration: 250 } }
 

@@ -61,8 +61,7 @@ This configuration is adapted from the excellent [justaguylinux/bspwm-setup](htt
 ├── rofi/               # Script menus (help, weather)
 ├── kitty/              # Terminal config
 ├── picom/              # Compositor
-├── polybar/
-│   └── colors.ini      # Palette read by Theme.qml
+├── colors.ini          # Shared wallpaper-generated palette
 ├── fonts/              # Font files
 ├── bar-height          # Bar height (px)
 ├── bar-scale           # Bar scale multiplier

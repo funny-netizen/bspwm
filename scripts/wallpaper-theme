@@ -23,12 +23,9 @@ shift 9  # $1..$16 are now the ANSI terminal colors
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/wallpaper-theme.lock"
 flock -w 60 9 || echo "wallpaper-theme: lock timeout, proceeding unlocked" >&2
 
-# 1. Polybar/quickshell palette — Theme.qml watches this file and re-colors
-#    the bar live the moment it lands. Ensure the directory exists: a fresh
-#    config-only checkout has no polybar/ folder, and without this the
-#    redirect fails silently (no set -e) leaving quickshell on its defaults.
-mkdir -p "$CONFIG_DIR/polybar"
-cat > "$CONFIG_DIR/polybar/colors.ini" <<EOF
+# 1. Shared Quickshell palette — Theme.qml watches this file and re-colors
+#    the bar live when the wallpaper theme changes.
+cat > "$CONFIG_DIR/colors.ini" <<EOF
 [colors]
 background = $BG
 background-alt = $ALTBG

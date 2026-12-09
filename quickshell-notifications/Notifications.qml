@@ -8,8 +8,8 @@ import Quickshell.Services.Notifications
 // notify-send keeps working while history, DND and the toast UI all live
 // here instead of in a separate daemon.
 //
-// Colors come from Theme.qml (polybar/colors.ini), which both the
-// WallpaperPicker and the ColorPicker rewrite — no hardcoded palette.
+// Colors come from Theme.qml (colors.ini), which both the WallpaperPicker
+// and the ColorPicker rewrite — no hardcoded palette.
 Singleton {
     id: root
 

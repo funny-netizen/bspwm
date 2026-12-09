@@ -4,12 +4,10 @@ import Quickshell
 import Quickshell.Io
 
 // Live palette sourced from the bspwm theme switcher. The switcher rewrites
-// polybar/colors.ini (and colors.sh) in place on every switch, so watching
-// that file re-colors the bar with no restart — polybar itself can be
-// retired without breaking this. Defaults are github_dark placeholders.
+// colors.ini (and colors.sh) in place on every switch, so watching that file
+// re-colors the bar with no restart. Defaults are github_dark placeholders.
 //
-// The polybar palette is smaller than dwm's xresources+ANSI set, so the
-// semantic names below collapse onto it: red→alert, yellow→primary,
+// The compact semantic palette maps red→alert, yellow→primary, and
 // blue/green/cyan/magenta→secondary. Cohesive by construction.
 Singleton {
     id: root
@@ -122,7 +120,7 @@ Singleton {
 
     FileView {
         id: paletteFile
-        path: root.configDir + "/polybar/colors.ini"
+        path: root.configDir + "/colors.ini"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {

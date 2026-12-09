@@ -1,16 +1,16 @@
-/* Generated from wallpaper: Naughty Dog.jpg */
+/* Generated from wallpaper: landscape-anime-digital-art-fantasy-art-wallpaper-9b468c3dc3116f4905f43bc9cddc0cf0.jpg */
 
 * {
-    bg:          #1a1b26;
-    fg:          #c0caf5;
-    accent:      #7aa2f7;
-    accent-2:    #bb9af7;
-    border:      #7aa2f7;
-    urgent:      #f7768e;
-    selected-fg: #c0caf5;
-    entry-fg:    #bb9af7;
-    prompt-fg:   #7aa2f7;
-    header:      #bb9af7;
+    bg:          #202036;
+    fg:          #d2cbbc;
+    accent:      #7a62cf;
+    accent-2:    #918ed7;
+    border:      #7a62cf;
+    urgent:      #cf8d81;
+    selected-fg: #d2cbbc;
+    entry-fg:    #918ed7;
+    prompt-fg:   #7a62cf;
+    header:      #918ed7;
 
     background-color: @bg;
 }

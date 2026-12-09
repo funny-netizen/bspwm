@@ -9,8 +9,9 @@ import ".."
 Popout {
     id: root
 
-    cardWidth: Theme.ps(226)
-    cardHeight: Math.min(Theme.ps(43) + list.contentHeight, Theme.ps(286))
+    cardWidth: Theme.ps(360)
+    cardHeight: Math.min(Theme.ps(56) + Notifications.history.length * Theme.ps(64), Theme.ps(420))
+    cardBorderWidth: 0
 
     function age(ts) {
         const d = Math.max(0, Date.now() / 1000 - ts / 1000)
@@ -20,35 +21,26 @@ Popout {
         return Math.floor(d / 86400) + "d"
     }
 
-    // header: title + clear all
+    // header: clear all only (minimalist)
     Item {
         id: header
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Theme.ps(15)
+        height: Theme.ps(16)
 
-        Text {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Notifications"
-            color: Theme.accent
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.ps(8)
-            font.bold: true
-        }
         Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: Notifications.history.length > 0
-            text: "clear all"
-            color: clearMa.containsMouse ? Theme.fg : Qt.alpha(Theme.fg, 0.5)
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.ps(7)
+            text: "Clear"
+            color: Theme.fg
+            font.family: "Noto Sans"
+            font.pixelSize: Theme.ps(11)
+            font.bold: true
             MouseArea {
-                id: clearMa
                 anchors.fill: parent
-                anchors.margins: -Theme.ps(3)
+                anchors.margins: -Theme.ps(6)
                 hoverEnabled: true
                 onClicked: Notifications.clear()
             }
@@ -60,7 +52,7 @@ Popout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: header.bottom
-        anchors.topMargin: Theme.ps(5)
+        anchors.topMargin: Theme.ps(10)
         anchors.bottom: parent.bottom
         contentHeight: notifCol.implicitHeight
         clip: true
@@ -68,15 +60,15 @@ Popout {
         Column {
             id: notifCol
             width: parent.width
-            spacing: Theme.ps(4)
+            spacing: Theme.ps(8)
 
             Text {
                 visible: Notifications.history.length === 0
                 text: "nothing missed"
                 color: Qt.alpha(Theme.fg, 0.35)
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.ps(7)
-                topPadding: Theme.ps(4)
+                font.family: "Noto Sans"
+                font.pixelSize: Theme.ps(11)
+                topPadding: Theme.ps(6)
             }
 
             Repeater {
@@ -86,85 +78,85 @@ Popout {
                     id: ncard
                     required property var modelData
                     width: notifCol.width
-                    height: content.implicitHeight + Theme.ps(9)
-                    radius: Theme.ps(5)
-                    color: Qt.alpha(Theme.fg, cardMa.containsMouse ? 0.1 : 0.06)
+                    height: content.implicitHeight + Theme.ps(14)
+                    radius: Theme.ps(6)
+                    color: Qt.alpha(Theme.bg, cardMa.containsMouse ? 0.94 : 0.88)
                     Behavior on color { ColorAnimation { duration: 120 } }
 
+                    // urgency stripe on left
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         anchors.margins: Theme.ps(4)
-                        width: Theme.ps(2)
-                        radius: Theme.ps(1)
+                        width: Theme.ps(4)
+                        radius: Theme.ps(2)
                         color: ncard.modelData.urgency === 2 ? Theme.red
-                             : ncard.modelData.urgency === 0 ? Qt.alpha(Theme.fg, 0.25)
-                             : Theme.accent
+                             : ncard.modelData.urgency === 0 ? Qt.alpha(Theme.accent, 0.2)
+                             : Qt.alpha(Theme.accent, 0.4)
                     }
 
                     Column {
                         id: content
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: Theme.ps(10)
-                        anchors.rightMargin: Theme.ps(6)
+                        anchors.leftMargin: Theme.ps(12)
+                        anchors.rightMargin: Theme.ps(10)
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: Theme.ps(1)
+                        spacing: Theme.ps(4)
 
-                        Item {
+                        // summary line (bold)
+                        Text {
                             width: parent.width
-                            height: Theme.ps(9)
-
-                            Text {
-                                anchors.left: parent.left
-                                anchors.right: meta.left
-                                anchors.rightMargin: Theme.ps(4)
-                                text: ncard.modelData.summary
-                                color: Theme.fg
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.ps(7)
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-                            Row {
-                                id: meta
-                                anchors.right: parent.right
-                                spacing: Theme.ps(5)
-
-                                Text {
-                                    text: ncard.modelData.app + " · " + root.age(ncard.modelData.ts)
-                                    color: Qt.alpha(Theme.fg, 0.4)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.ps(7)
-                                }
-                                Text {
-                                    visible: cardMa.containsMouse
-                                    text: "󰅖"
-                                    color: disMa.containsMouse ? Theme.red : Qt.alpha(Theme.fg, 0.5)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.ps(7)
-                                    MouseArea {
-                                        id: disMa
-                                        anchors.fill: parent
-                                        anchors.margins: -Theme.ps(3)
-                                        hoverEnabled: true
-                                        onClicked: Notifications.dismiss(ncard.modelData.nid)
-                                    }
-                                }
-                            }
+                            text: ncard.modelData.summary
+                            color: Theme.fg
+                            font.family: "Noto Sans"
+                            font.pixelSize: Theme.ps(12)
+                            font.bold: true
+                            elide: Text.ElideRight
                         }
 
+                        // app name + age (smaller, lighter)
+                        Text {
+                            width: parent.width
+                            visible: ncard.modelData.app !== ""
+                            text: ncard.modelData.app + " · " + root.age(ncard.modelData.ts)
+                            color: Qt.alpha(Theme.fg, 0.55)
+                            font.family: "Noto Sans"
+                            font.pixelSize: Theme.ps(10)
+                        }
+
+                        // body (wrapped, muted)
                         Text {
                             width: parent.width
                             visible: ncard.modelData.body !== ""
                             text: ncard.modelData.body
                             color: Qt.alpha(Theme.fg, 0.65)
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.ps(7)
+                            font.family: "Noto Sans"
+                            font.pixelSize: Theme.ps(11)
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
+                        }
+
+                        // dismiss icon on hover
+                        Row {
+                            anchors.right: parent.right
+                            spacing: Theme.ps(4)
+                            visible: cardMa.containsMouse
+
+                            Text {
+                                text: "󰅖"
+                                color: Theme.fg
+                                font.family: "Noto Sans"
+                                font.pixelSize: Theme.ps(11)
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -Theme.ps(4)
+                                    hoverEnabled: true
+                                    onClicked: Notifications.dismiss(ncard.modelData.nid)
+                                }
+                            }
                         }
                     }
 

@@ -59,33 +59,6 @@ bspc config gapless_monocle			true
 # Colors are sourced from colors.sh — owned by the theme switcher.
 . "$HOME/.config/bspwm/colors.sh"
 
-#bspc rule -a \* rectangle=1600x900+0+0 center=true
-bspc rule -a Viewnior state=floating layer=normal
-bspc rule -a feh state=floating layer=normal
-bspc rule -a Xarchiver state=floating layer=normal
-bspc rule -a scratchpad state=floating layer=normal
-bspc rule -a GParted state=floating layer=normal rectangle=900x600+0+0 center=true
-bspc rule -a mpv state=floating layer=normal rectangle=1920x1080+0+0 center=true
-bspc rule -a Pavucontrol state=floating
-bspc rule -a Nwg-look state=floating layer=normal center=true
-bspc rule -a "Kvantum Manager" state=floating layer=normal center=true
-bspc rule -a qt6ct state=floating layer=normal center=true
-bspc rule -a qt5ct state=floating layer=normal center=true
-bspc rule -a Lxtask state=floating layer=normal center=true
-bspc rule -a obs desktop='^9' follow=on
-bspc rule -a "md.obsidian.Obsidian" desktop='^8' follow=on
-bspc rule -a "ai.elementlabs.bionic "desktop='^8' follow=on
-bspc rule -a heroic desktop='^7' follow=on
-bspc rule -a net.lutris.Lutris desktop='^7' follow=on
-bspc rule -a steam desktop='^7' follow=on
-bspc rule -a discord desktop='^6'
-bspc rule -a discord desktop='^5'
-bspc rule -a Geany desktop='^4' follow=on
-bspc rule -a Thunar desktop='^3' follow=on
-bspc rule -a librewolf desktop='^2' follow=on
-bspc rule -a Helium desktop='^2' follow=on
-bspc rule -a kitty desktop='^1' follow=on
-
 # Quickshell app launcher / power menu — managed (not override-redirect) so
 # bspwm focuses them on map and typing reaches the launcher's search field
 bspc rule -a '*:*:QuickshellMenu' state=floating layer=above border=off focus=on center=on
@@ -102,6 +75,36 @@ respawn() {
     "$proc" "$@" &
 }
 
+# ─── Helper: one rule for multiple classes ────────────────────────────────
+# bspc rule tidak mendukung regex atau |, jadi kita perlu loop.
+# Satu aturan untuk banyak class: rules 'attrs...' class1 class2 class3 ...
+rules() {
+    attrs="$1"; shift
+    for c in "$@"; do bspc rule -a "$c" $attrs; done
+}
+
+# ─── Workspace assignments (12 desktops: 1-6 / 7-12) ───────────────────────
+# Case-sensitive: bspc rule -a hanya cocok dengan class exact
+rules 'desktop=^1 follow=on' kitty
+rules 'desktop=^2 follow=on' firefox Firefox firedragon Firedragon helium Helium librewolf LibreWolf
+rules 'desktop=^3 follow=on' Thunar
+rules 'desktop=^4 follow=on' thunderbird Thunderbird Geany onlyoffice ai.storyteller.wordcraft
+rules 'desktop=^5 follow=on' TelegramDesktop
+rules 'desktop=^6 follow=on' spartanport bbport_launcher.py Cemu Ryujinx
+rules 'desktop=^7 follow=on' steam Steam epicgameslauncher net.lutris.Lutris heroic
+rules 'desktop=^8 follow=on' SubtitleEdit md.obsidian.Obsidian Strata-desktop ai.opencode.desktop ai.elementlabs.bionic "lm studio" "LM Studio"
+rules 'desktop=^9 follow=on' obs
+
+# ─── Floating windows (deduped, no regex) ─────────────────────────────────
+rules 'state=floating' Yad mpv Viewnior feh Xarchiver Prism galculator Galculator pavucontrol Pavucontrol \
+    qt5ct qt6ct "Kvantum Manager" Lxtask Arandr Lxappearance Nwg-look GParted \
+    Timeshift-gtk keepassxc Simple-scan Xfburn alsamixer System-config-printer.py
+
+# ─── Dialog sizes (rectangle= for specific classes) ───────────────────────
+# bspc rule tidak punya window_role, resize set juga bukan rule attr
+bspc rule -a GParted state=floating layer=normal rectangle=900x600+0+0 center=true
+bspc rule -a mpv state=floating layer=normal rectangle=1920x1080+0+0 center=true
+
 # Polkit GUI agent: this system has mate-polkit, not polkit-gnome.
 # Guard keeps a single agent across `bspc wm -r` restarts.
 pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
@@ -117,7 +120,7 @@ systemctl --user mask dunst.service >/dev/null 2>&1
 respawn picom --config ~/.config/bspwm/picom/picom.conf -b
 ~/.fehbg &
 
-## Bar: quickshell (polybar retired but kept below as fallback).
+## Bar: Quickshell.
 ## -n exits if an instance is already running, so `bspc wm -r` is safe.
 qs -p "$HOME/.config/bspwm/quickshell" -d -n >/dev/null 2>&1
 

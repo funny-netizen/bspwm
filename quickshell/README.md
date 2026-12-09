@@ -48,7 +48,7 @@ only in the terminal they spawn — `kitty` here, `st` there.)
   (openbox: themerc) + their reload command.
 
 **Interfaces that must never drift between projects:**
-- `polybar/colors.ini` palette keys (background, background-alt, foreground,
+- `colors.ini` palette keys (background, background-alt, foreground,
   primary, secondary, alert, disabled, border) — Theme.qml's watch target.
 - `wallpaper-theme <image> <8 semantic> <16 ansi>` argument order.
 - IPC targets: `wallpapers` (toggle/random/set), `tweaks` (toggle),
@@ -60,7 +60,7 @@ only in the terminal they spawn — `kitty` here, `st` there.)
 
 ## Live theming
 
-`Theme.qml` watches `polybar/colors.ini`, which `scripts/wallpaper-theme`
+`Theme.qml` watches `colors.ini`, which `scripts/wallpaper-theme`
 rewrites on every wallpaper pick — the bar re-colors in place, no restart.
 The picker extracts the palette in QML (Canvas histogram; fidelity mode for
 flat designed art, pastel interpretation for photos). A beacon check runs
@@ -70,20 +70,23 @@ histogram, and the dominant field hue steps down to secondary; images
 without one behave exactly as before and the script fans it
 out to bar/rofi/kitty/borders.
 
-`ColorPicker.qml` has a **Select Palettes** button next to **Save Palette**.
-It opens `PalettePicker.qml`, the same `Popout` the bar's Color button owns
+`ColorPicker.qml` shows the wallpaper preview at top-left, **Save Palette** at
+top-right, and **Select Palettes** directly beneath it. The selector opens
+`PalettePicker.qml`, the same `Popout` the bar's Color button owns
 (anchored under that bar button, like `LayoutPicker`): seven ready-made themes
 in a vertical, alphabetical drop-down — Catppuccin
 Frappé, Catppuccin Latte, Catppuccin Macchiato, Catppuccin Mocha, Dracula,
 Nord and Tokyo Night. Preset colors and their upstream ANSI16 tables live in
-`palettes.js`; choosing one loads the HSL sliders and swatches and closes the
-drop-down, then **Save Palette** applies it through the same `wallpaper-theme`
-pipeline. Editing a slider turns the choice into a custom palette, so it falls
-back to the old padded ANSI table. Presets only recolor the current wallpaper
-— they do not change it. IPC: `colorpicker preset <id>` loads a preset,
+`palettes.js`; choosing one loads the per-color indicators and HSL sliders,
+then closes the drop-down. **Save Palette** applies it through the same
+`wallpaper-theme` pipeline. Editing a slider turns the choice into a custom
+palette, so it falls back to the old padded ANSI table. Presets only recolor
+the current wallpaper — they do not change it.
+IPC: `colorpicker preset <id>` loads a preset,
 `colorpicker applyPreset <id>` loads and applies it. Slider drags lock
 `Flickable` (`preventStealing` plus a scroll lock), so the popup box stays put
-even if the pointer wobbles vertically.
+even if the pointer wobbles vertically; scrolling the mouse wheel over a
+slider adjusts its value precisely without scrolling the popup.
 
 Notifications are served by `quickshell-notifications/Notifications.qml` via
 Quickshell's native `NotificationServer` — `notify-send` still works, but
@@ -210,5 +213,4 @@ recurses forever resolving the click cursor (found by ddubs, Aug 2026;
 fixed upstream in nwg-look 1.0.3, issue #90). Delete the file or fix
 the chain.
 
-Uncomment the polybar line in bspwmrc and comment the qs line. If quickshell
-misbehaves: `scripts/bar restart`.
+If Quickshell misbehaves: `scripts/bar restart`.
