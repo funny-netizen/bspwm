@@ -18,7 +18,8 @@ PanelWindow {
     implicitHeight: Theme.effectiveBarHeight
     color: "transparent"
     // map once, at final size — see Theme.barStateReady
-    visible: Theme.barStateReady
+    // Flameshot must be able to paint over everything while it is active.
+    visible: Theme.barStateReady && !Sys.screenshotActive
 
     readonly property int reserved: Theme.effectiveBarHeight
     onReservedChanged: syncPadding()

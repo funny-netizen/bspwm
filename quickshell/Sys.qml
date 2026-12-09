@@ -20,6 +20,7 @@ Singleton {
     property string netType: ""
     property bool vpnOn: false
     property string vpnName: ""
+    property bool screenshotActive: false   // Flameshot currently open
 
     readonly property string netIcon: vpnOn ? "󰦝"
                                     : netType.indexOf("wireless") !== -1 ? "󰤨"
@@ -35,6 +36,19 @@ Singleton {
         repeat: true
         triggeredOnStart: true
         onTriggered: statProc.running = true
+    }
+
+    Timer {
+        interval: 500
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: screenshotProc.running = true
+    }
+    Process {
+        id: screenshotProc
+        command: ["sh", "-c", "pgrep -x flameshot >/dev/null 2>&1"]
+        onExited: code => root.screenshotActive = code === 0
     }
 
     Process {

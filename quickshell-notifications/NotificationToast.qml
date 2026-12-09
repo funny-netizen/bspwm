@@ -27,7 +27,7 @@ Variants {
         focusable: false
         exclusiveZone: 0
         color: "transparent"
-        visible: false
+        visible: showing && !Sys.screenshotActive
 
         readonly property bool primary: modelData === Quickshell.screens[0]
         readonly property int cardWidth: Theme.ps(360)
@@ -38,21 +38,19 @@ Variants {
         property bool showing: false
 
         implicitWidth: cardWidth
-        implicitHeight: Math.min(Theme.ps(46) +
-                                 Math.min(Notifications.active.length, maxToasts) * Theme.ps(62),
-                                 Theme.ps(250))
+        // let long messages grow the card instead of truncating them
+        implicitHeight: Math.max(Theme.ps(46), col.implicitHeight + Theme.ps(24))
 
         function slideIn() {
             if (!toastRoot.primary) return
             exitAnim.stop()
             slide.x = toastRoot.slideOffset
-            toastRoot.visible = true
             toastRoot.showing = true
             enterAnim.restart()
         }
 
         function slideOut() {
-            if (!toastRoot.primary || !toastRoot.visible || !toastRoot.showing) return
+            if (!toastRoot.primary || !toastRoot.showing) return
             enterAnim.stop()
             exitAnim.restart()
         }
@@ -108,8 +106,9 @@ Variants {
 
                     // micro header
                     Item {
+                        id: header
                         width: col.width
-                        height: Theme.ps(12)
+                        height: Theme.ps(22)
 
                         Text {
                             anchors.left: parent.left
@@ -120,13 +119,35 @@ Variants {
                             font.pixelSize: Theme.ps(9)
                             font.bold: true
                         }
-                        Text {
+                        Rectangle {
+                            id: clearBtn
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            text: String(Notifications.active.length).padStart(2, "0")
-                            color: Qt.alpha(Theme.fg, 0.35)
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.ps(9)
+                            width: Theme.ps(46)
+                            height: Theme.ps(18)
+                            radius: Theme.ps(5)
+                            visible: Notifications.active.length > 0
+                            color: clearMa.containsMouse
+                                ? Qt.alpha(Theme.accent, 0.18)
+                                : Qt.alpha(Theme.fg, 0.07)
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.accent, 0.25)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Clear"
+                                color: clearMa.containsMouse ? Theme.accent : Qt.alpha(Theme.fg, 0.65)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.ps(9)
+                                font.bold: true
+                            }
+                            MouseArea {
+                                id: clearMa
+                                anchors.fill: parent
+                                anchors.margins: -Theme.ps(4)
+                                hoverEnabled: true
+                                onClicked: Notifications.clear()
+                            }
                         }
                     }
 
@@ -177,7 +198,7 @@ Variants {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.ps(11)
                                     font.bold: true
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
                                 }
                                 Text {
                                     width: parent.width
@@ -196,8 +217,6 @@ Variants {
                                     font.family: Theme.fontFamily
                                     font.pixelSize: Theme.ps(10)
                                     wrapMode: Text.Wrap
-                                    maximumLineCount: 2
-                                    elide: Text.ElideRight
                                 }
                                 Rectangle {
                                     width: parent.width
@@ -255,10 +274,7 @@ Variants {
             to: toastRoot.slideOffset
             duration: 140
             easing.type: Easing.InCubic
-            onFinished: {
-                toastRoot.showing = false
-                toastRoot.visible = false
-            }
+            onFinished: toastRoot.showing = false
         }
     }
 }

@@ -122,7 +122,12 @@ Singleton {
     }
 
     function clear() {
-        for (const it of root.history) {
+        const known = root.history.concat(root.active)
+        const seen = []
+        for (const it of known) {
+            if (!it || it.nid === -1) continue
+            if (seen.indexOf(it.nid) !== -1) continue
+            seen.push(it.nid)
             try { if (it.n) it.n.dismiss() } catch (e) {}
         }
         root.history = []

@@ -144,7 +144,7 @@ Popout {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.ps(11)
                                 font.bold: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
                             }
                             Text {
                                 width: parent.width
@@ -163,8 +163,6 @@ Popout {
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.ps(10)
                                 wrapMode: Text.Wrap
-                                maximumLineCount: 2
-                                elide: Text.ElideRight
                             }
                             Rectangle {
                                 width: parent.width
