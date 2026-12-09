@@ -376,7 +376,7 @@ BarModule {
                           "if command -v checkupdates >/dev/null 2>&1; then checkupdates; " +
                           "else pacman -Qu; fi"]) },
                     { icon: "󰌌", label: "Keybindings",
-                      run: () => Quickshell.execDetached([Theme.configDir + "/scripts/help"]) },
+                      run: () => Help.toggle() },
                     { icon: "󰑓", label: "Restart bar",
                       run: () => Quickshell.execDetached([Theme.configDir + "/scripts/bar", "restart"]) },
                     { icon: "󰐥", label: "Power menu",

@@ -20,9 +20,9 @@ super + c
 super + shift + c
 	helium --incognito
 
-# Show Keybinding Help Script
+# Show Keybinding Help (quickshell)
 super + slash
-	~/.config/bspwm/scripts/help
+	qs -p ~/.config/bspwm/quickshell ipc call help toggle
 
 # Wallpaper picker (re-themes desktop from the image)
 super + shift + t

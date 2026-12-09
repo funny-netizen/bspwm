@@ -12,7 +12,8 @@ import Quickshell.Io
 // ~/.config/bspwm/weather-location (plain text, e.g. "Cleveland" or 44101).
 //
 // Units: auto — imperial locales get °F/mph, everyone else °C/km/h.
-// Override with a single "f" or "c" in ~/.config/bspwm/weather-units.
+// Override with "c", "r" (Réaumur), "f" or "k" (Kelvin) in
+// ~/.config/bspwm/weather-units. Configure via right-click → WeatherSettings.
 BarModule {
     id: root
 
@@ -22,9 +23,38 @@ BarModule {
     property int code: 113
 
     property string unitsOverride: ""
-    readonly property bool useF: unitsOverride === "f" ? true
-                               : unitsOverride === "c" ? false
-                               : Qt.locale().measurementSystem !== Locale.MetricSystem
+    // "" = follow the region: imperial locales get °F/mph, others °C/km/h.
+    readonly property string effectiveUnit: ["c", "r", "f", "k"].indexOf(unitsOverride) !== -1
+        ? unitsOverride
+        : (Qt.locale().measurementSystem !== Locale.MetricSystem ? "f" : "c")
+
+    // wttr.in gives Celsius and Fahrenheit; derive Réaumur and Kelvin from C.
+    function convert(celsius, fahrenheit) {
+        const c = parseFloat(celsius)
+        const f = parseFloat(fahrenheit)
+        if (isNaN(c) || isNaN(f)) return ""
+        switch (root.effectiveUnit) {
+            case "f": return Math.round(f)
+            case "r": return Math.round(c * 0.8)
+            case "k": return Math.round(c + 273.15)
+            default:  return Math.round(c)
+        }
+    }
+
+    function windOf(cond) {
+        if (root.effectiveUnit === "f")
+            return cond.windspeedMiles ? cond.windspeedMiles + "mph" : ""
+        return cond.windspeedKmph ? cond.windspeedKmph + "km/h" : ""
+    }
+
+    function unitSymbol() {
+        switch (root.effectiveUnit) {
+            case "f": return "°F"
+            case "r": return "°R"
+            case "k": return "°K"
+            default:  return "°C"
+        }
+    }
 
     FileView {
         path: Theme.configDir + "/weather-units"
@@ -51,7 +81,7 @@ BarModule {
     }
 
     property var lastJson: null
-    onUseFChanged: if (lastJson) parse(lastJson)
+    onEffectiveUnitChanged: if (lastJson) parse(lastJson)
 
     // WWO condition codes → a handful of glyph buckets
     function glyphFor(c) {
@@ -67,11 +97,11 @@ BarModule {
 
     icon: glyphFor(code)
     iconColor: Theme.yellow
-    label: temp + "°"
+    label: temp + (temp ? unitSymbol() : "")
 
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
-            Quickshell.execDetached([Theme.configDir + "/scripts/weather"])
+            WeatherSettings.toggle()
         else
             forecast.visible = !forecast.visible
     }
@@ -106,18 +136,16 @@ BarModule {
 
     function parse(j) {
         lastJson = j
-        const f = useF
         const c = j.current_condition[0]
-        temp = f ? c.temp_F : c.temp_C
+        temp = convert(c.temp_C, c.temp_F)
         code = parseInt(c.weatherCode) || 113
         forecast.condition = c.weatherDesc?.[0]?.value ?? ""
         const a = j.nearest_area?.[0]
         forecast.place = a ? [a.areaName?.[0]?.value,
                               a.region?.[0]?.value || a.country?.[0]?.value]
                               .filter(Boolean).join(", ") : ""
-        forecast.feels = (f ? c.FeelsLikeF : c.FeelsLikeC) ?? ""
-        forecast.wind = f ? (c.windspeedMiles ? c.windspeedMiles + "mph" : "")
-                          : (c.windspeedKmph ? c.windspeedKmph + "km/h" : "")
+        forecast.feels = convert(c.FeelsLikeC, c.FeelsLikeF)
+        forecast.wind = windOf(c)
 
         const days = []
         const names = ["today", "tomorrow"]
@@ -130,8 +158,8 @@ BarModule {
             days.push({
                 label: names[i] ?? new Date(d.date + "T12:00").toLocaleDateString(Qt.locale(), "ddd"),
                 glyph: glyphFor(parseInt(noon.weatherCode) || 113),
-                hi: (f ? d.maxtempF : d.maxtempC) ?? "?",
-                lo: (f ? d.mintempF : d.mintempC) ?? "?",
+                hi: convert(d.maxtempC, d.maxtempF) || "?",
+                lo: convert(d.mintempC, d.mintempF) || "?",
                 rain: rain
             })
         }

@@ -170,9 +170,10 @@ files — `bar-height` and `bar-scale` in the bspwm dir — so `echo 48 >
 ~/.config/bspwm/bar-height` works identically. Defaults (42 / 1.0) apply
 when the files are absent.
 
-Weather config: right-click the module → rofi flow (`scripts/weather`) for
-location (city/zip/airport; empty = auto by IP) and units (°F/°C/auto by
-locale). State is two plain live-watched files — `weather-location` and
+Weather config: right-click the module → Quickshell picker (`WeatherSettings`,
+IPC `weather-settings toggle`) for location (city/zip/airport; empty = auto by
+IP) and units (auto/°C/°R/°F/°K; auto by locale). State is two plain
+live-watched files — `weather-location` and
 `weather-units` in the bspwm dir — so `echo`/`rm` work identically for
 scripts. Location auto-detect follows VPN exit nodes; the popup's 󰍎 line
 shows which location the data is actually for.

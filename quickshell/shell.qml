@@ -1,5 +1,6 @@
 //@ pragma UseQApplication
 import Quickshell
+import "help"
 import "menu"
 import "notifications"
 
@@ -8,6 +9,8 @@ ShellRoot {
     // server register even before any bar button or hotkey is used
     property var colorPicker: ColorPicker
     property var notifications: Notifications
+    property var weatherSettings: WeatherSettings
+    property var help: Help
 
     // centered popups, instantiated once (the bar itself repeats per screen)
     AppLauncher {}
