@@ -98,7 +98,8 @@ rules 'desktop=^9 follow=on' obs
 # ─── Floating windows (deduped, no regex) ─────────────────────────────────
 rules 'state=floating' Yad mpv Viewnior feh Xarchiver Prism galculator Galculator pavucontrol Pavucontrol \
     qt5ct qt6ct "Kvantum Manager" Lxtask Arandr Lxappearance Nwg-look GParted \
-    Timeshift-gtk keepassxc Simple-scan Xfburn alsamixer System-config-printer.py
+    Timeshift-gtk keepassxc Simple-scan Xfburn alsamixer System-config-printer.py \
+    Nm-connection-editor
 
 # ─── Dialog sizes (rectangle= for specific classes) ───────────────────────
 # bspc rule tidak punya window_role, resize set juga bukan rule attr
