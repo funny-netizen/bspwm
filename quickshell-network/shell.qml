@@ -14,7 +14,10 @@ ShellRoot {
         color: "transparent"
 
         // a hidden window must end the process or scripts/network desyncs
-        onVisibleChanged: if (!visible) Qt.quit()
+        onVisibleChanged: {
+            if (visible) enterAnim.restart()
+            else Qt.quit()
+        }
 
         Backend { id: net }
 
@@ -25,6 +28,16 @@ ShellRoot {
             color: Theme.bg
             border.width: 1
             border.color: Qt.alpha(Theme.accent, 0.22)
+            opacity: 0
+            transform: Translate { id: slide; y: -10 }
+
+            ParallelAnimation {
+                id: enterAnim
+                NumberAnimation { target: slide; property: "y"; from: -10; to: 0
+                                  duration: 160; easing.type: Easing.OutCubic }
+                NumberAnimation { target: card; property: "opacity"; from: 0; to: 1
+                                  duration: 160 }
+            }
 
             // faint outer ring, same trick as the notification cards
             Rectangle {
