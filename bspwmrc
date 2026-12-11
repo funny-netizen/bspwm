@@ -106,10 +106,15 @@ rules 'state=floating' Yad mpv Viewnior feh Xarchiver Prism galculator Galculato
 bspc rule -a GParted state=floating layer=normal rectangle=900x600+0+0 center=true
 bspc rule -a mpv state=floating layer=normal rectangle=1920x1080+0+0 center=true
 
-# Polkit GUI agent: this system has mate-polkit, not polkit-gnome.
-# Guard keeps a single agent across `bspc wm -r` restarts.
-pgrep -f polkit-mate-authentication-agent-1 >/dev/null 2>&1 ||
-    /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+# Polkit GUI agent: use polkit-gnome if it's installed, otherwise fall back
+# to mate-polkit. The guard keeps a single agent alive across `bspc wm -r`.
+if ! pgrep -f polkit-gnome-authentication-agent-1 >/dev/null 2>&1; then
+    if [ -x "$(command -v polkit-gnome-authentication-agent-1)" ]; then
+        polkit-gnome-authentication-agent-1 &
+    elif [ -x /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 ]; then
+        /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+    fi
+fi
 #respawn lxpolkit
 # Notifications are served by Quickshell's NotificationServer (see
 # quickshell-notifications/Notifications.qml). Dunst's unit is D-Bus activatable, so a
