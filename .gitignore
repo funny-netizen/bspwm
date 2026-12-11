@@ -10,3 +10,6 @@ weather-units
 colors.ini
 colors.sh
 kitty/current-theme.conf
+# Repo guidance + docs — contains personal data (lists the personal runtime
+# files), so never push. Keep local only.
+AGENTS.md
