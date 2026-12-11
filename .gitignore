@@ -1,0 +1,12 @@
+# Machine-local runtime config — generated/dirty by Quickshell or wallpaper-theme.
+# These live in this checkout (it is symlinked to ~/.config/bspwm) but contain
+# personal data, so they must never be tracked/pushed to GitHub.
+bar-height
+bar-scale
+popup-scale
+pomodoro
+weather-location
+weather-units
+colors.ini
+colors.sh
+kitty/current-theme.conf
