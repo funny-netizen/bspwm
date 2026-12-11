@@ -1,218 +1,268 @@
 # BSPWM Dotfiles
 
-BSPWM tiling window manager configuration with **Quickshell** (Qt-based status bar and popup shell).
+A personal **BSPWM** tiling-window-manager setup with a **Quickshell** (QtQuick/QML)
+desktop shell: status bar, popups, app launcher, power menu, notification server,
+network manager, and wallpaper-driven theming.
 
-> **Inspired by:** [justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Qt 6](https://img.shields.io/badge/Qt-6.12-41CD52)](https://www.qt.io/)
+[![Shell: Quickshell](https://img.shields.io/badge/shell-Quickshell-1f6feb)](https://quickshell.outfoxxed.me/)
+[![WM: bspwm](https://img.shields.io/badge/wm-bspwm-informational)](https://github.com/baskerville/bspwm)
 
-This configuration is adapted from the excellent [justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup) repository. I want to express my gratitude to the original author for their outstanding work that serves as the foundation for this configuration.
+> Inspired by and adapted from [justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup).
 
-## 🎯 Features
+## Features
 
-### Quickshell Bar
-- **QtQuick/QML** based, modern and customizable
-- **One global scale knob** for all popups (`popup-scale`)
-- **Left-click** Layout button → layout picker
-- **Right-click** Layout button → slider/tweaks popup
+### Quickshell bar
+- QtQuick/QML bar with clickable, glanceable modules.
+- One global scale knob for every popup (`popup-scale`).
+- Left-click the Layout button opens the layout picker; right-click opens the
+  desktop-tweaks sliders.
 
 ### Popups (all scaled via `Theme.ps()`)
-- **Layout Picker** - 9 layouts + "Desktop Tweaks" button
-- **Slider Popup** - Window Gap, Border Width, Bar Height, Element Scale, Split Ratio, Popup Scale
-- **Weather** - Current conditions and forecast
-- **Calendar** - Monthly calendar with navigation
-- **Volume** - Mute toggle, output selector, pavucontrol
-- **Media** - Now playing with controls
-- **Notify** - Notification history with clear-all
-- **Commands** - Quick commands (power profile, keep awake, mic, night light, DND, pomodoro, brightness, updates)
-- **Wallpaper Picker** - Browse, set, and theme from wallpapers
-- **Color Picker** - HSL sliders + separate "Select Palettes" drop-down (Catppuccin, Dracula, Nord, Tokyo Night)
+- **Layout Picker** — 9 layouts + a "Desktop Tweaks" button.
+- **Slider Popup** — window gap, border width, bar height, element scale, split
+  ratio, popup scale.
+- **Weather** — current conditions and a 3-day forecast.
+- **Calendar** — monthly calendar with navigation.
+- **Volume** — mute toggle, output picker, pavucontrol.
+- **Media** — now playing with controls.
+- **Notifications** — history with clear-all and DND.
+- **Commands** — quick settings: power profile, keep-awake, mic mute, night
+  light, DND, pomodoro, brightness, and pacman updates.
+- **Wallpaper Picker** — browse, set, and re-theme from an image.
+- **Color Picker** — HSL sliders plus a preset drop-down (7 palettes:
+  Catppuccin Frappé/Latte/Macchiato/Mocha, Dracula, Nord, Tokyo Night).
 
-### System Integration
-- **Polkit-Mate** authentication agent (MATE, not GNOME)
-- **Power profiles** (power-profiles-daemon)
-- **Night light** (redshift)
-- **Screenshots** (flameshot)
+### Standalone shell windows
+- **App Launcher** (managed window, typeable search).
+- **Power Menu** (keyboard- and mouse-driven).
+- **Keybinding Help** (parsed from `sxhkdrc`).
+- **Network app** — Wi-Fi, VPN, and Bluetooth manager (own Quickshell instance).
 
-## 📁 Structure
+### System integration
+- **Polkit** GUI agent — prefers `polkit-gnome`, falls back to `mate-polkit`.
+- Notifications served by Quickshell (Dunst is stopped and masked).
+- Power profiles (`power-profiles-daemon`), night light (`redshift`),
+  screenshots (`flameshot`).
 
-```
+## Structure
+
+```text
 .
-├── bspwmrc              # BSPWM startup script
-├── sxhkd/
-│   └── sxhkdrc         # Hotkey daemon
-├── quickshell/                # Qt-based bar and popups
+├── bspwmrc                    # BSPWM startup script
+├── sxhkd/sxhkdrc              # Hotkey daemon
+├── picom/picom.conf           # Compositor
+├── kitty/kitty.conf           # Terminal (palette is session-local, see below)
+├── rofi/                      # Legacy rofi theme (help/weather scripts)
+├── dunst/dunstrc              # Dunst config (service is masked; Quickshell owns notifications)
+├── fonts/                     # Font files
+├── scripts/                   # Helper scripts (see table below)
+├── quickshell/                # Qt bar + popups (main qs instance)
 │   ├── shell.qml              # Main entry
-│   ├── Theme.qml              # Colors and scaling rules
-│   ├── menu -> ../quickshell-menu          # import link
-│   ├── help -> ../quickshell-help          # import link
+│   ├── Theme.qml              # Colors + scaling rules
+│   ├── Wm.qml / Tags.qml      # bspwm backend + workspace pill bar
+│   ├── WeatherSettings.qml    # IPC loader for the weather config window
+│   ├── WeatherSettingsWindow.qml
+│   ├── menu -> ../quickshell-menu                    # import link
+│   ├── help -> ../quickshell-help                    # import link
 │   ├── notifications -> ../quickshell-notifications  # import link
-│   ├── WeatherSettings.qml    # IPC + open-on-demand loader
-│   ├── WeatherSettingsWindow.qml  # Location + unit picker (no rofi)
 │   ├── qmldir                 # QML module declarations
 │   └── *.qml                  # Bar modules and popups
-├── quickshell-menu/           # App launcher + power menu (own QML module)
-│   ├── MenuWindow.qml         # Shared centered-window chrome
-│   ├── AppLauncher.qml        # IPC + open-on-demand loader
-│   ├── AppLauncherWindow.qml  # Search field + icon grid
-│   ├── PowerMenu.qml          # IPC + open-on-demand loader
-│   ├── PowerMenuWindow.qml    # Actions + confirmation
-│   └── qmldir                 # QML module declarations
-├── quickshell-help/           # Keybinding cheatsheet (own module, no bar tie)
-│   ├── Help.qml               # IPC + open-on-demand loader
-│   ├── HelpWindow.qml         # sxhkdrc parser + filterable list
-│   └── qmldir
+├── quickshell-menu/           # App launcher + power menu
+├── quickshell-help/           # Keybinding cheatsheet (parses sxhkdrc)
 ├── quickshell-notifications/  # D-Bus notification server + toast stack
-│   ├── Notifications.qml      # Server + history + DND
-│   ├── NotificationToast.qml  # Top-right toast stack
-│   ├── NotifyPopup.qml        # Notification history popup
-│   └── qmldir
-├── scripts/            # Helper scripts
-├── kitty/              # Terminal config
-├── picom/              # Compositor
-├── colors.ini          # Shared wallpaper-generated palette
-├── fonts/              # Font files
-├── bar-height          # Bar height (px)
-├── bar-scale           # Bar scale multiplier
-├── popup-scale         # Popup scale multiplier (default: 1.5)
-├── weather-location    # City / ZIP / airport code (absent = auto by IP)
-└── weather-units       # auto/c/r/f/k (absent = locale default)
+└── quickshell-network/        # Network app (own Quickshell instance)
 ```
 
-### Wallpaper Location
+### Runtime files (gitignored)
 
-Wallpapers are stored outside this repo, in `~/Pictures/Wallpapers`. The **WallpaperPicker** popup scans that folder and displays `.jpg`, `.jpeg`, and `.png` files.
+These live in the checkout because it is symlinked to the live
+`~/.config/bspwm`, but they hold machine-local state and are **not** tracked:
 
-To add new wallpapers:
-```bash
-cp /path/to/wallpaper.jpg ~/Pictures/Wallpapers/
-```
+| File | Written by | Meaning |
+|------|-----------|---------|
+| `bar-height` | Quickshell tweaks | Bar height in px |
+| `bar-scale` | Quickshell tweaks | Bar scale multiplier |
+| `popup-scale` | Quickshell tweaks | Popup scale multiplier (default `1.5`) |
+| `pomodoro` | Quickshell Commands | Pomodoro state |
+| `weather-location` | Weather settings | City / ZIP / airport (absent = auto by IP) |
+| `weather-units` | Weather settings | `auto`/`c`/`r`/`f`/`k` (absent = locale default) |
+| `colors.ini`, `colors.sh` | `scripts/wallpaper-theme` | Generated palette |
+| `kitty/current-theme.conf` | `scripts/wallpaper-theme` | Session-local kitty palette |
+| `AGENTS.md` | Local notes | Repo guidance |
 
-The picker re-scans the folder every time it opens.
+`~/.config/kitty` stays untouched for other WMs; the session-local palette is
+exported via `KITTY_CONFIG_DIRECTORY` in `bspwmrc`.
 
-To change the wallpaper folder location, edit `quickshell/WallpaperPicker.qml`:
-```qml
-property string wallpaperDir: "$HOME/Pictures/Wallpapers"
-```
+## Installation
 
-## 🔧 Configuration
-
-### Popup Scale
-Edit `popup-scale` to change all popup sizes:
-```bash
-# Default: 1.5
-echo "1.5" > ~/.config/bspwm/popup-scale
-
-# Range: 0.7 - 2.0
-```
-
-Or use the **Popup Scale** slider in the tweaks popup.
-
-### Bar Scale
-Use the bar scale slider to adjust bar height and font sizes.
-
-### Weather
-Set your location (city, ZIP code, or airport code) in `weather-location`:
-```bash
-echo "Cleveland" > ~/.config/bspwm/weather-location
-```
-
-Leave the file absent or empty to auto-detect the location by IP. Units live in `weather-units`:
-```bash
-echo "f" > ~/.config/bspwm/weather-units   # auto | c | r | f | k; absent = locale default
-```
-
-`auto` follows the region (imperial → °F/mph, metric → °C/km/h); `r` is Réaumur and `k` is Kelvin. The easiest way to set both is to right-click the weather item on the bar (or run `qs -p ~/.config/bspwm/quickshell ipc call weather-settings toggle`) — this opens the Quickshell picker that replaced the old rofi script.
-
-## 🚀 Installation
+### Dependencies (Arch)
 
 ```bash
-# Install dependencies
 sudo pacman -S \
-    bspwm \
-    sxhkd \
-    quickshell \
-    kitty \
-    picom \
+    bspwm sxhkd picom kitty quickshell \
+    xorg-xsetroot xorg-xrandr xorg-xbacklight \
     xwallpaper \
-    polkit \
-    mate-polkit \
-    pamixer \
-    libnotify \
-    flameshot \
-    redshift \
-    brightnessctl \
+    polkit polkit-gnome mate-polkit \
+    pamixer libnotify flameshot redshift brightnessctl \
     power-profiles-daemon \
-    xdotool \
-    xorg-xsetroot \
-    xorg-xbacklight \
-    python
+    networkmanager network-manager-applet bluez bluez-utils \
+    xdotool curl python
 
 # Optional apps launched by keybindings
 sudo pacman -S lxtask thunar geany
-
-# Copy config
-cp -r /path/to/this/repo/* ~/.config/bspwm/
-
-# Apply
-bspc wm -r
 ```
 
-Helium (used by `Super + c`) is not in the Arch repos; install it separately.
+`polkit-gnome` is used when present; `mate-polkit` is the fallback. `rofi` is
+only needed for the legacy `scripts/help` and `scripts/weather` front-ends.
 
-## ⌨️ Hotkeys (sxhkd)
+Helium (bound to `Super + c`) is not in the Arch repos; install it separately.
+
+### Install the config
+
+```bash
+cp -r /path/to/this/repo/* ~/.config/bspwm/
+```
+
+Runtime files listed above are absent after a fresh copy and fall back to their
+built-in defaults (or auto-detection).
+
+### Apply
+
+```bash
+bspc wm -r   # or Super + Shift + r
+```
+
+## Usage
+
+The bar is driven mostly by mice and scroll. Every module opens its own popup.
+
+| Module | Left click | Right click | Middle | Scroll |
+|--------|-----------|-------------|--------|--------|
+| Launcher | App launcher | Wallpaper picker | Random wallpaper | — |
+| Desktop | Focus | — | Send focused window | Cycle occupied workspaces |
+| Layout | Layout picker | Desktop tweaks | — | Cycle layouts |
+| Media | Play/pause | Now-playing popup | Dismiss until track changes | Previous/next track |
+| Weather | 3-day forecast | Weather settings | — | — |
+| Volume | Mute | Volume popup | — | ±2% |
+| Network | Network app | `nm-connection-editor` | — | — |
+| Tray | Activate | Menu | Secondary | — |
+| Clock | Calendar | — | — | — |
+| Commands | Command menu | — | — | — |
+| Screenshot | `flameshot gui` | — | — | — |
+
+The Settings/Config popups (weather, color, wallpaper) use the same `Popout`
+chrome; the launcher and power menu are managed windows so they receive
+keyboard focus.
+
+## Hotkeys
+
+The active set comes from `sxhkd/sxhkdrc` (full cheatsheet: `Super + /`). `bspwmrc`
+creates 9 desktops distributed across monitors; the `10–12` bindings exist in
+`sxhkdrc` but are inert until you add those desktops.
 
 | Keybinding | Action |
 |------------|--------|
-| `Super + d` | App launcher (Quickshell) |
-| `Super + c` | Helium browser |
-| `Super + shift + c` | Helium incognito |
-| `Super + n` | Network menu |
-| `Super + shift + m` | Command menu |
-| `Super + shift + t` | Wallpaper picker |
-| `Super + grave` | Toggle notification history |
-| `Super + alt + l` | Cycle layouts |
-| `Super + alt + Left/Right` | Move window to prev/next workspace |
-| `Super + ctrl + Left/Right` | Nearest occupied workspace |
-| `Super + ctrl + h/j/k/l` | Resize window |
-| `Super + shift + r` | Restart BSPWM |
-| `Super + ctrl + r` | Restart quickshell bar |
-| `Super + alt + a` | Audio scratchpad |
-| `ctrl + alt + Delete` | Power menu |
-| `XF86AudioRaiseVolume` | Volume up (+5%, cap 100%) |
-| `XF86AudioLowerVolume` | Volume down (−5%) |
-| `XF86AudioMute` | Toggle mute |
-| `Print` | Screenshot (region) |
-| `Super + p` | Fullscreen screenshot |
+| `Super + Return` | Terminal (kitty) |
+| `Super + d` | App launcher |
+| `Super + c` / `Super + Shift + c` | Helium / Helium incognito |
+| `Super + n` | Network app |
+| `Super + Shift + m` | Command menu |
+| `Super + Shift + t` | Wallpaper picker |
+| `Super + /` | Keybinding help |
+| `Super + grave` | Notification history |
+| `Super + e` / `Super + t` | Thunar / Lxtask |
+| `Super + Space` / `Super + f` | Toggle floating / fullscreen |
+| `Super + Alt + l` | Cycle layouts |
+| `Super + {h,j,k,l}` | Focus west/south/north/east |
+| `Super + Shift + {h,j,k,l}` | Swap with that window |
+| `Super + Ctrl + {h,j,k,l}` | Resize window |
+| `Super + Shift + r` | Restart BSPWM |
+| `Super + Ctrl + r` | Restart the Quickshell bar |
+| `Super + Escape` | Reload sxhkd |
+| `Super + Shift + e` | Power menu |
+| `Super + q` / `Super + Shift + q` | Close window / quit bspwm |
+| `Super + Alt + a` | Audio scratchpad |
+| `Super + Alt + {1,2,3}` | Scratchpad slots (add / toggle) |
+| `Super + {1-9,0}`, `Super + {minus,equal}` | Focus workspace 1–10, 11–12 |
+| `Super + Shift + {1-9,0}` | Move window to workspace 1–10 |
+| `Super + Tab` / `Super + Shift + Tab` | Next / previous occupied workspace |
+| `Super + Alt + Left/Right` | Move window to previous / next workspace |
+| `XF86AudioRaiseVolume` / `XF86AudioLowerVolume` / `XF86AudioMute` | Volume ±5% (cap 100%) / mute |
+| `XF86MonBrightnessUp` / `XF86MonBrightnessDown` | Brightness ±10 |
+| `Print` / `Super + p` | Screenshot region / fullscreen |
 
-## 🛠️ Scripts
+## Scripts
 
 | Script | Description |
 |--------|-------------|
-| `scripts/bar` | Start/stop/restart quickshell bar |
-| `scripts/changevolume` | Volume up/down/mute with notification (5% steps, 100% cap) |
-| `quickshell-help/Help.qml` | Quickshell keybinding cheatsheet (IPC `help toggle`) |
-| `scripts/layout` | BSPWM layout engine (get/list/next/prev/set) |
-| `scripts/network` | Network manager window |
-| `scripts/power` | Power menu (Quickshell popup) |
+| `scripts/bar` | Start / stop / restart the Quickshell bar, tail its log, or pass any `qs` subcommand |
+| `scripts/changevolume` | Volume up / down / mute with a notification (5% steps, 100% cap) |
+| `scripts/layout` | Layout engine (`get` / `list` / `next` / `prev` / `set`) + reflow daemon |
+| `scripts/network` | Toggle the network manager window |
+| `scripts/network-backend` | Report the active backend (NetworkManager vs dhcpcd) |
+| `scripts/power` | Open the power menu (Quickshell IPC) |
 | `scripts/raise-notification-toast` | Raise the notification toast above other windows |
 | `scripts/scratchpad` | Toggle the dropdown scratchpad terminal |
-| `scripts/scratchpad-promote` | Promote the focused window to a scratchpad slot |
-| `scripts/wallpaper-theme` | Apply wallpaper and regenerate the theme palette |
-| `quickshell/WeatherSettings.qml` | Set weather location and units (IPC `weather-settings toggle`) |
-## 📝 Notes
+| `scripts/scratchpad-promote` | Promote a focused window to a scratchpad slot |
+| `scripts/wallpaper-theme` | Apply a wallpaper and regenerate the palette |
+| `scripts/weather` | Legacy rofi weather-config front-end |
+| `scripts/help` | Legacy rofi keybind cheatsheet |
+| `scripts/wm-rules` | bspwm external rules (reads the EWMH window name) |
 
-- **Git repository**: Yes - All changes are tracked
-- **Qt version**: 6.x (Quickshell built against Qt 6.12)
+## Configuration
 
-## 🙏 Acknowledgments
+### Popup scale
+```bash
+# Default: 1.5
+echo "1.5" > ~/.config/bspwm/popup-scale   # range 0.7 - 2.0
+```
+Or drag the **Popup Scale** slider in the tweaks popup.
 
-This configuration is heavily inspired by and adapted from:
+### Bar height / scale
+Use the tweaks sliders, or write the files directly:
+```bash
+echo 48 > ~/.config/bspwm/bar-height       # 36 - 72 px
+echo 1.2 > ~/.config/bspwm/bar-scale       # 0.7 - 2.0x
+```
 
-- **[justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup)** - The original BSPWM setup that serves as the foundation for this configuration.
+### Weather
+Set a location (city, ZIP, or airport code) and optional units:
+```bash
+echo "Cleveland" > ~/.config/bspwm/weather-location
+echo "f" > ~/.config/bspwm/weather-units   # auto | c | r | f | k; absent = locale default
+```
+`auto` follows the region (imperial → °F/mph, metric → °C/km/h); `r` is Réaumur,
+`k` is Kelvin. Easiest path: right-click the weather item (or run
+`qs -p ~/.config/bspwm/quickshell ipc call weather-settings toggle`).
 
-Thank you to the original author for creating such a well-designed and functional BSPWM configuration that I could build upon.
+### Wallpapers
+Wallpapers live outside the repo, in `~/Pictures/Wallpapers`. The picker scans
+that folder for `.jpg`, `.jpeg`, and `.png` on every open:
+```bash
+cp /path/to/wallpaper.jpg ~/Pictures/Wallpapers/
+```
+To change the folder, edit `property string wallpaperDir` in
+`quickshell/WallpaperPicker.qml`.
 
-## 📄 License
+## Notes
 
-GPL-3.0-or-later
+- **Qt**: 6.12 (Quickshell 0.3.x).
+- Machine-local runtime files are gitignored — see *Runtime files* above.
 
-This project is licensed under the GNU General Public License v3.0 or later.
+## Contributing
+
+This is a personal dotfiles repository and is not accepting pull requests.
+If you adapt it, keep the machine-local runtime files listed above out of version
+control and adjust the `qs`/`bspc` paths to your own system.
+
+## Acknowledgments
+
+This configuration is heavily inspired by and adapted from
+[justaguylinux/bspwm-setup](https://codeberg.org/justaguylinux/bspwm-setup).
+Thank you to the original author for a well-designed foundation to build on.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
