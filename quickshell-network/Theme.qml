@@ -26,6 +26,66 @@ Singleton {
 
     readonly property string fontFamily: "JetBrainsMono Nerd Font"
 
+    // Match the bar's popup chrome knob: Commands/Calendar/Weather size
+    // every dimension through Theme.ps(), so this popup reads the same file.
+    property real popupFontScale: 1.5
+    readonly property string popupScaleFile: root.configDir + "/popup-scale"
+    FileView {
+        path: root.popupScaleFile
+        watchChanges: true
+        onFileChanged: reload()
+        onLoadFailed: {}   // absent = keep the 1.5 default
+        onLoaded: {
+            const v = parseFloat(text())
+            if (!isNaN(v))
+                root.popupFontScale = Math.min(Math.max(v, 0.7), 2.0)
+        }
+    }
+    function ps(px) { return Math.round(px * popupFontScale) }
+
+    // Same bar-height inputs as the bar Theme, used to sit just below it
+    // like a Popout anchored to a bar module.
+    property int barHeight: 42
+    property real barUserScale: 1.0
+    readonly property int effectiveBarHeight: Math.max(barHeight,
+        Math.round(26 * barUserScale) + 12)
+
+    FileView {
+        path: root.configDir + "/bar-height"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoadFailed: {}
+        onLoaded: {
+            const v = parseInt(text())
+            if (!isNaN(v))
+                root.barHeight = Math.min(Math.max(v, 32), 80)
+        }
+    }
+    FileView {
+        path: root.configDir + "/bar-scale"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoadFailed: {}
+        onLoaded: {
+            const v = parseFloat(text())
+            if (!isNaN(v))
+                root.barUserScale = Math.min(Math.max(v, 0.7), 2.0)
+        }
+    }
+
+    // Popout uses a transparent fullscreen catcher only with a compositor;
+    // otherwise it degrades to card-only. Mirror that probe locally so this
+    // process doesn't instantiate the bar's Sys/Notifications singletons.
+    property bool composited: true
+    Process {
+        command: ["sh", "-c",
+            "pgrep -x picom >/dev/null && echo comp || echo nocomp"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root.composited = text.trim() !== "nocomp"
+        }
+    }
+
     FileView {
         path: root.configDir + "/colors.ini"
         watchChanges: true

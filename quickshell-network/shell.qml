@@ -2,34 +2,62 @@ import QtQuick
 import Quickshell
 
 // Network popup — the window opened by clicking the bar's connection icon.
-// Views only: every command and piece of state lives in Backend.qml. Visuals
-// follow the same minimal, slightly futuristic card style as the toasts.
+// Views only: every command and piece of state lives in Backend.qml.
+// Chrome and behavior mirror the bar's shared Popout (Commands, Calendar,
+// Weather): same slide/fade, same border, same click-outside dismissal.
+// It stays a FloatingWindow like MenuWindow because the Wi-Fi password
+// field needs bspwm to route keyboard focus to it.
 ShellRoot {
     FloatingWindow {
         id: win
 
+        property int cardWidth: 430
+        property int cardHeight: 560
+        // A transparent fullscreen catcher needs a compositor. Without one
+        // the window degrades to card-only, exactly like Popout.
+        readonly property bool catcher: Theme.composited
+
         title: "Network"
-        implicitWidth: 430
-        implicitHeight: 560
-        color: "transparent"
+        visible: true
+        color: catcher ? "transparent" : Theme.bg
+        implicitWidth: catcher
+            ? (Quickshell.screens.length ? Quickshell.screens[0].width : 1920)
+            : cardWidth
+        implicitHeight: catcher
+            ? (Quickshell.screens.length ? Quickshell.screens[0].height : 1080)
+            : cardHeight
 
         // a hidden window must end the process or scripts/network desyncs
         onVisibleChanged: {
-            if (visible) enterAnim.restart()
-            else Qt.quit()
+            if (!visible) Qt.quit()
         }
 
         Backend { id: net }
 
+        // Outside-click catcher, exactly like Popout: transparent, fullscreen,
+        // and below the card so only clicks past the card reach it.
+        Rectangle {
+            anchors.fill: parent
+            visible: win.catcher
+            color: "transparent"
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Qt.quit()
+            }
+        }
+
         Rectangle {
             id: card
-            anchors.fill: parent
-            radius: 14
+            // Right-aligned under the bar, like a Popout clamped to the edge.
+            x: win.catcher ? win.width - width - 8 : 0
+            y: win.catcher ? Theme.effectiveBarHeight + Theme.ps(8) : 0
+            width: win.cardWidth
+            height: win.cardHeight
+            radius: Theme.ps(9)
             color: Theme.bg
             border.width: 1
-            border.color: Qt.alpha(Theme.accent, 0.22)
-            opacity: 0
-            transform: Translate { id: slide; y: -10 }
+            border.color: Qt.alpha(Theme.accent, 0.4)
+            transform: Translate { id: slide; y: 0 }
 
             ParallelAnimation {
                 id: enterAnim
@@ -38,16 +66,11 @@ ShellRoot {
                 NumberAnimation { target: card; property: "opacity"; from: 0; to: 1
                                   duration: 160 }
             }
+            // fresh process per open — same effect as Popout's restart-on-show
+            Component.onCompleted: enterAnim.start()
 
-            // faint outer ring, same trick as the notification cards
-            Rectangle {
-                z: -1
-                anchors.fill: parent
-                radius: parent.radius + 3
-                color: "transparent"
-                border.width: 1
-                border.color: Qt.alpha(Theme.accent, 0.08)
-            }
+            // swallow card clicks so they don't fall through to the catcher
+            MouseArea { anchors.fill: parent }
 
             Flickable {
                 anchors.fill: parent
@@ -97,8 +120,9 @@ ShellRoot {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: 82
-                            text: net.scanning ? "scanning…" : "rescan"
-                            onClicked: net.refresh(true)
+                            text: net.scanning ? "scanning…"
+                                : net.networkManager ? "rescan" : "refresh"
+                            onClicked: net.refresh(net.networkManager)
                         }
                     }
 
@@ -162,9 +186,11 @@ ShellRoot {
                             }
                             Text {
                                 id: devState
-                                anchors.right: modelData.type === "wifi"
+                                anchors.right: modelData.type === "wifi" &&
+                                    net.networkManager
                                     ? wifiToggle.left : parent.right
-                                anchors.rightMargin: modelData.type === "wifi" ? 10 : 12
+                                anchors.rightMargin: modelData.type === "wifi" &&
+                                    net.networkManager ? 10 : 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.state === "connected"
                                     ? modelData.conn : modelData.state
@@ -175,14 +201,161 @@ ShellRoot {
                             }
                             Toggle {
                                 id: wifiToggle
-                                visible: modelData.type === "wifi"
+                                visible: net.networkManager && modelData.type === "wifi"
                                 anchors.right: parent.right
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 on: net.wifiOn
-                                onClicked: net.run(["nmcli", "radio", "wifi",
-                                    net.wifiOn ? "off" : "on"],
-                                    net.wifiOn ? "wifi off" : "wifi on")
+                                onClicked: {
+                                    if (!net.networkManager) return
+                                    net.run(["nmcli", "radio", "wifi",
+                                        net.wifiOn ? "off" : "on"],
+                                        net.wifiOn ? "wifi off" : "wifi on")
+                                }
+                            }
+                        }
+                    }
+
+                    // ---- dhcpcd -----------------------------------------
+                    Item {
+                        width: parent.width
+                        height: visible ? implicitHeight : 0
+                        visible: net.dhcpcd
+
+                        Column {
+                            width: parent.width
+                            spacing: 0
+
+                            SectionLabel { text: "DHCPCD" }
+
+                            RowItem {
+                                width: parent.width
+                                Text {
+                                    id: dhcpBackendKey
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "backend"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    anchors.left: dhcpBackendKey.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "dhcpcd" + (net.dhcpIface !== ""
+                                        ? " · " + net.dhcpIface : "")
+                                    color: Theme.accent
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            RowItem {
+                                width: parent.width
+                                Text {
+                                    id: dhcpAddressKey
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "address"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    anchors.left: dhcpAddressKey.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: net.dhcpIpv4 || net.dhcpIpv6 || "—"
+                                    color: Theme.fg
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            RowItem {
+                                width: parent.width
+                                Text {
+                                    id: dhcpRouteKey
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "gateway"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    anchors.left: dhcpRouteKey.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: net.dhcpGateway || "—"
+                                    color: Theme.fg
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            RowItem {
+                                width: parent.width
+                                Text {
+                                    id: dhcpStateKey
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "state"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    anchors.left: dhcpStateKey.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: (net.dhcpType || "—") + " · " +
+                                        (net.dhcpState || "—") +
+                                        (net.dhcpLease ? " · " + net.dhcpLease : "")
+                                    color: net.dhcpIpv4 || net.dhcpIpv6
+                                        ? Theme.green : Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            RowItem {
+                                width: parent.width
+                                Text {
+                                    id: dhcpDnsKey
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "dns"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    anchors.left: dhcpDnsKey.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: net.dhcpDns || "—"
+                                    color: Theme.disabled
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
                             }
                         }
                     }
@@ -227,11 +400,12 @@ ShellRoot {
 
                     // ---- VPN --------------------------------------------
                     SectionLabel {
-                        visible: net.vpns.length > 0
+                        visible: net.networkManager && net.vpns.length > 0
+                        height: visible ? implicitHeight : 0
                         text: "VPN"
                     }
                     Repeater {
-                        model: net.vpns
+                        model: net.networkManager ? net.vpns : []
                         RowItem {
                             required property var modelData
                             width: content.width
@@ -251,9 +425,11 @@ ShellRoot {
                             }
                             Text {
                                 id: vpnState
-                                anchors.right: modelData.external
+                                anchors.right: modelData.external ||
+                                    !net.networkManager
                                     ? parent.right : vpnToggle.left
-                                anchors.rightMargin: modelData.external ? 12 : 10
+                                anchors.rightMargin: modelData.external ||
+                                    !net.networkManager ? 12 : 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.external
                                     ? (modelData.active ? "on · external" : "external")
@@ -264,16 +440,19 @@ ShellRoot {
                             }
                             Toggle {
                                 id: vpnToggle
-                                visible: !modelData.external
+                                visible: net.networkManager && !modelData.external
                                 anchors.right: parent.right
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
                                 on: modelData.active
-                                onClicked: net.run(["nmcli", "c",
-                                    modelData.active ? "down" : "up",
-                                    "id", modelData.name],
-                                    (modelData.active ? "disconnecting " : "connecting ")
-                                    + modelData.name + "…")
+                                onClicked: {
+                                    if (!net.networkManager) return
+                                    net.run(["nmcli", "c",
+                                        modelData.active ? "down" : "up",
+                                        "id", modelData.name],
+                                        (modelData.active ? "disconnecting " : "connecting ")
+                                        + modelData.name + "…")
+                                }
                             }
                         }
                     }
@@ -381,13 +560,19 @@ ShellRoot {
 
                     // ---- Wi-Fi ------------------------------------------
                     Rectangle {
+                        visible: net.networkManager
                         width: parent.width
-                        height: 1
+                        height: net.networkManager ? 1 : 0
                         color: Qt.alpha(Theme.fg, 0.08)
                     }
-                    SectionLabel { text: "WI-FI NETWORKS" }
+                    SectionLabel {
+                        visible: net.networkManager
+                        height: visible ? implicitHeight : 0
+                        text: "WI-FI NETWORKS"
+                    }
                     Text {
-                        visible: net.nets.length === 0
+                        visible: net.networkManager && net.nets.length === 0
+                        height: visible ? implicitHeight : 0
                         width: parent.width
                         text: net.scanning ? "scanning…"
                             : net.wifiOn ? "no networks found" : "wifi is off"
@@ -397,7 +582,7 @@ ShellRoot {
                         topPadding: 4
                     }
                     Repeater {
-                        model: net.nets
+                        model: net.networkManager ? net.nets : []
                         Column {
                             required property var modelData
                             readonly property bool asking: net.pwFor === modelData.ssid
@@ -495,6 +680,8 @@ ShellRoot {
                     }
 
                     Text {
+                        visible: net.networkManager
+                        height: visible ? implicitHeight : 0
                         width: parent.width
                         text: "left click connect · right click forget"
                         color: Qt.alpha(Theme.fg, 0.3)

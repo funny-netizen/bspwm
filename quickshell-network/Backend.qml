@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Io
 
 // All network state and commands live here; shell.qml is only views.
-// Commands are the same as before (nmcli + bluetoothctl) so behavior is
-// preserved — only the structure is new.
+// The live backend is detected by scripts/network-backend: NetworkManager
+// keeps its nmcli path, dhcpcd gets a read-only status view, and Bluetooth
+// stays independent of either.
 Item {
     id: root
     visible: false
@@ -25,19 +26,110 @@ Item {
     property var btFound: []
     property bool btScanning: false
 
+    // Shared backend selection. NetworkManager path is unchanged; dhcpcd
+    // is read-only because it has no nmcli/profile/VPN API.
+    property string backend: "none"
+    readonly property bool networkManager: backend === "networkmanager"
+    readonly property bool dhcpcd: backend === "dhcpcd"
+
+    property string dhcpIface: ""
+    property string dhcpType: ""
+    property string dhcpState: ""
+    property string dhcpIpv4: ""
+    property string dhcpIpv6: ""
+    property string dhcpGateway: ""
+    property string dhcpDns: ""
+    property string dhcpLease: ""
+
     readonly property string wifiDev: {
         for (const d of devices)
             if (d.type === "wifi") return d.dev
         return ""
     }
 
-    Component.onCompleted: refresh(false)
+    Component.onCompleted: backendProc.running = true
+
+    // ---- backend detection ----------------------------------------------
+
+    Process {
+        id: backendProc
+        command: [Theme.configDir + "/scripts/network-backend", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyNetworkStatus(text)
+        }
+    }
+
+    function clearNetworkState() {
+        root.devices = []
+        root.wifiOn = false
+        root.nets = []
+        root.savedWifi = []
+        root.vpns = []
+        root.scanning = false
+        root.dhcpIface = ""
+        root.dhcpType = ""
+        root.dhcpState = ""
+        root.dhcpIpv4 = ""
+        root.dhcpIpv6 = ""
+        root.dhcpGateway = ""
+        root.dhcpDns = ""
+        root.dhcpLease = ""
+    }
+
+    function applyNetworkStatus(raw) {
+        let nextBackend = "none"
+        const fields = {}
+        for (const line of raw.trim().split("\n")) {
+            const i = line.indexOf(" ")
+            if (i < 0)
+                continue
+            const key = line.slice(0, i)
+            const value = line.slice(i + 1)
+            if (key === "backend") nextBackend = value
+            else fields[key] = value
+        }
+
+        root.backend = (nextBackend === "networkmanager" || nextBackend === "dhcpcd")
+            ? nextBackend : "none"
+        root.clearNetworkState()
+
+        if (root.networkManager) {
+            root.refresh(false)
+        } else if (root.dhcpcd) {
+            root.dhcpIface = fields.iface || ""
+            root.dhcpType = fields.type || ""
+            root.dhcpState = fields.state || ""
+            root.dhcpIpv4 = fields.ipv4 || ""
+            root.dhcpIpv6 = fields.ipv6 || ""
+            root.dhcpGateway = fields.gateway || ""
+            root.dhcpDns = fields.dns || ""
+            root.dhcpLease = fields.lease || ""
+            root.dhcpDevice()
+        }
+    }
+
+    function dhcpDevice() {
+        if (!root.dhcpcd || root.dhcpIface === "") {
+            root.devices = []
+            return
+        }
+        root.devices = [{
+            dev: root.dhcpIface,
+            type: root.dhcpType || "ethernet",
+            state: "connected",
+            conn: root.dhcpIpv4 || root.dhcpIpv6 || root.dhcpLease || "dhcpcd"
+        }]
+    }
 
     // ---- commands -------------------------------------------------------
 
     property var _err: []
 
     function run(cmd, msg) {
+        if (cmd.length && cmd[0] === "nmcli" && !root.networkManager) {
+            root.status = "NetworkManager not active"
+            return
+        }
         if (busy) return
         busy = true
         status = msg
@@ -61,19 +153,38 @@ Item {
     }
 
     function refresh(rescan) {
-        deviceList.running = true
-        wifiRadio.running = true
-        connections.running = true
+        // Bluetooth is independent of the IP backend.
         btController.running = true
         btKnown.running = true
-        scanning = true
-        wifiScan.command = ["sh", "-c",
-            "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan "
-            + (rescan ? "yes" : "no")]
-        wifiScan.running = true
+
+        if (root.networkManager) {
+            deviceList.running = true
+            wifiRadio.running = true
+            connections.running = true
+            scanning = true
+            wifiScan.command = ["sh", "-c",
+                "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan "
+                + (rescan ? "yes" : "no")]
+            wifiScan.running = true
+        } else if (root.dhcpcd) {
+            // Re-read the helper for fresh addresses/routes; no nmcli calls.
+            deviceList.running = false
+            wifiRadio.running = false
+            connections.running = false
+            wifiScan.running = false
+            scanning = false
+            backendProc.running = true
+        } else {
+            deviceList.running = false
+            wifiRadio.running = false
+            connections.running = false
+            wifiScan.running = false
+            root.clearNetworkState()
+        }
     }
 
     function connectTo(net) {
+        if (!root.networkManager) return
         if (net.inUse)
             run(["nmcli", "d", "disconnect", wifiDev], "disconnecting…")
         else if (savedWifi.indexOf(net.ssid) !== -1)
@@ -86,6 +197,7 @@ Item {
     }
 
     function connectPw(ssid, pw) {
+        if (!root.networkManager) return
         pwFor = ""
         run(["nmcli", "dev", "wifi", "connect", ssid, "password", pw],
             "connecting to " + ssid + "…")
@@ -99,6 +211,7 @@ Item {
         command: ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "d"]
         stdout: SplitParser {
             onRead: line => {
+                if (!root.networkManager) return
                 const p = line.split(":")
                 if (p.length >= 3 && (p[1] === "ethernet" || p[1] === "wifi"))
                     root._devs.push({ dev: p[0], type: p[1], state: p[2],
@@ -106,6 +219,7 @@ Item {
             }
         }
         onRunningChanged: {
+            if (!root.networkManager) return
             if (running) root._devs = []
             else root.devices = root._devs
         }
@@ -115,7 +229,10 @@ Item {
         id: wifiRadio
         command: ["nmcli", "radio", "wifi"]
         stdout: SplitParser {
-            onRead: line => root.wifiOn = line.trim() === "enabled"
+            onRead: line => {
+                if (root.networkManager)
+                    root.wifiOn = line.trim() === "enabled"
+            }
         }
     }
 
@@ -126,6 +243,7 @@ Item {
         command: ["nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "c", "show"]
         stdout: SplitParser {
             onRead: line => {
+                if (!root.networkManager) return
                 const p = line.split(":")
                 if (p.length < 3) return
                 const active = p[p.length - 1] === "yes"
@@ -142,6 +260,7 @@ Item {
             }
         }
         onRunningChanged: {
+            if (!root.networkManager) return
             if (running) {
                 root._saved = []
                 root._vpns = []
@@ -157,6 +276,7 @@ Item {
         id: wifiScan
         stdout: SplitParser {
             onRead: line => {
+                if (!root.networkManager) return
                 const p = line.split(":")
                 if (p.length < 4) return
                 const ssid = p.slice(3).join(":").replace(/\\:/g, ":")
@@ -166,6 +286,7 @@ Item {
             }
         }
         onRunningChanged: {
+            if (!root.networkManager) return
             if (running) {
                 root._nets = []
             } else {

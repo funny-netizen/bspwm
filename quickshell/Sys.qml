@@ -20,6 +20,11 @@ Singleton {
     property string netType: ""
     property bool vpnOn: false
     property string vpnName: ""
+    // Which controller actually owns the connection: NetworkManager or dhcpcd.
+    // Both may be installed, but only one should manage a given interface.
+    property string networkBackend: "none"
+    readonly property bool networkManagerActive: networkBackend === "networkmanager"
+    readonly property bool dhcpcdActive: networkBackend === "dhcpcd"
     property bool screenshotActive: false   // Flameshot currently open
 
     readonly property string netIcon: vpnOn ? "󰦝"
@@ -153,7 +158,59 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: netProc.running = true
+        onTriggered: netStatusProc.running = true
+    }
+
+    // Ask the shared helper which backend is live before querying it. The
+    // separate network popup runs the same helper, so both views agree.
+    Process {
+        id: netStatusProc
+        command: [Theme.configDir + "/scripts/network-backend", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyNetworkStatus(text)
+        }
+    }
+
+    function clearNetworkState() {
+        root.netName = ""
+        root.netType = ""
+        root.vpnOn = false
+        root.vpnName = ""
+    }
+
+    function applyNetworkStatus(raw) {
+        let backend = "none"
+        let name = ""
+        let type = ""
+        for (const line of raw.trim().split("\n")) {
+            const i = line.indexOf(" ")
+            if (i < 0)
+                continue
+            const key = line.slice(0, i)
+            const value = line.slice(i + 1)
+            if (key === "backend") backend = value
+            else if (key === "name") name = value
+            else if (key === "type") type = value
+        }
+
+        root.networkBackend = (backend === "networkmanager" || backend === "dhcpcd")
+            ? backend : "none"
+
+        if (root.networkBackend === "networkmanager") {
+            // nmcli path below is unchanged; just keep stale dhcpcd values
+            // from showing while its stdout is in flight.
+            root.clearNetworkState()
+            netProc.running = true
+        } else if (root.networkBackend === "dhcpcd") {
+            netProc.running = false
+            root.netName = name
+            root.netType = type
+            root.vpnOn = false
+            root.vpnName = ""
+        } else {
+            netProc.running = false
+            root.clearNetworkState()
+        }
     }
 
     // primary transport + vpn tracked separately: a vpn/wireguard/tun
@@ -163,6 +220,9 @@ Singleton {
         command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active"]
         stdout: StdioCollector {
             onStreamFinished: {
+                // A late nmcli result must not overwrite the dhcpcd state.
+                if (root.networkBackend !== "networkmanager")
+                    return
                 let name = "", type = "", vName = "", vOn = false
                 for (const line of text.trim().split("\n")) {
                     const i = line.lastIndexOf(":")

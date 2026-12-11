@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+
+# network-backend — report which network backend is actually active.
+#
+# Used by both Quickshell instances (main bar + separate network popup)
+# so neither assumes NetworkManager is installed. NetworkManager wins when
+# `nmcli` is responsive; otherwise a running dhcpcd is selected; if neither
+# is active, the shell falls back to read-only/no-backend mode.
+#
+#   network-backend             print: networkmanager | dhcpcd | none
+#   network-backend status      print backend plus Dhcpcd details (key value)
+
+set -u
+
+detect_backend() {
+    if command -v nmcli >/dev/null 2>&1 && nmcli general status >/dev/null 2>&1; then
+        printf 'networkmanager'
+    elif pgrep -x dhcpcd >/dev/null 2>&1; then
+        printf 'dhcpcd'
+    fi
+}
+
+global_iface() {
+    local family="$1"
+    ip -o -"$family" addr show scope global 2>/dev/null |
+        awk 'NR == 1 { sub(/:$/, "", $2); print $2 }'
+}
+
+iface_type() {
+    local iface="$1"
+    if [ -d "/sys/class/net/$iface/wireless" ] ||
+       [ -d "/sys/class/net/$iface/phy80211" ]; then
+        printf 'wireless'
+    else
+        printf 'ethernet'
+    fi
+}
+
+read_dns() {
+    awk '/^nameserver/ { printf "%s%s", sep, $2; sep = " " }
+         END { print "" }' /etc/resolv.conf 2>/dev/null
+}
+
+mode="${1:-detect}"
+backend="$(detect_backend)"
+[ -n "$backend" ] || backend="none"
+
+case "$mode" in
+    detect)
+        printf '%s\n' "$backend"
+        ;;
+    status)
+        printf 'backend %s\n' "$backend"
+        [ "$backend" = "dhcpcd" ] || exit 0
+
+        iface="$(global_iface 4)"
+        [ -n "$iface" ] || iface="$(global_iface 6)"
+
+        if [ -z "$iface" ]; then
+            printf 'name \n'
+            printf 'iface \n'
+            printf 'type \n'
+            printf 'state \n'
+            printf 'ipv4 \n'
+            printf 'ipv6 \n'
+            printf 'gateway \n'
+            printf 'dns %s\n' "$(read_dns)"
+            printf 'lease \n'
+            exit 0
+        fi
+
+        ipv4="$(ip -o -4 addr show dev "$iface" scope global 2>/dev/null |
+            awk 'NR == 1 { print $4 }')"
+        ipv6="$(ip -o -6 addr show dev "$iface" scope global 2>/dev/null |
+            awk 'NR == 1 { print $4 }')"
+        gateway="$(ip -4 route show default dev "$iface" 2>/dev/null |
+            awk '/default/ { print $3; exit }')"
+        if [ -z "$gateway" ]; then
+            gateway="$(ip -6 route show default dev "$iface" 2>/dev/null |
+                awk '/default/ { print $3; exit }')"
+        fi
+        state="$(cat "/sys/class/net/$iface/operstate" 2>/dev/null || printf 'unknown')"
+        lease="unknown"
+        if ip -o -4 addr show dev "$iface" scope global 2>/dev/null |
+           grep -qw dynamic; then
+            lease="dynamic"
+        elif ip -o -6 addr show dev "$iface" scope global 2>/dev/null |
+             grep -qw dynamic; then
+            lease="dynamic"
+        fi
+
+        printf 'name %s\n' "$iface"
+        printf 'iface %s\n' "$iface"
+        printf 'type %s\n' "$(iface_type "$iface")"
+        printf 'state %s\n' "$state"
+        printf 'ipv4 %s\n' "$ipv4"
+        printf 'ipv6 %s\n' "$ipv6"
+        printf 'gateway %s\n' "$gateway"
+        printf 'dns %s\n' "$(read_dns)"
+        printf 'lease %s\n' "$lease"
+        ;;
+    *)
+        printf 'usage: network-backend [detect|status]\n' >&2
+        exit 2
+        ;;
+esac
